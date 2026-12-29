@@ -4,7 +4,7 @@ A playful, on-device camera studio with 13 face-tracked looks. Everything — th
 
 ## Highlights
 
-- **13 hand-built looks** across six moods: Clean, Dreamy, Retro, Wild, Cute, and Cool.
+- **13 hand-built looks** across six moods: Clean, Dreamy, Retro, Wild, Cute, and Cool — each one a real frame-level effect (pro-mist bloom, sun rays, 35mm film gate, riso misprint, VHS re-slicing, RGB-split glitches) rather than a colour wash with stickers on top.
 - **Live face tracking** with MediaPipe Face Landmarker (WASM + vendored model) for crowns, halos, ears, sunglasses, visors, and stickers that follow your face.
 - **Demo reel** that auto-plays the looks on an illustrated portrait before you ever turn on a camera.
 - **Photo roll** — snap filtered frames, review them in a lightbox, download the keepers, and delete the rest.
@@ -26,7 +26,19 @@ Open the printed local URL (defaults to `http://127.0.0.1:5173`). Camera access 
 npm run build      # type-check + production bundle in dist/
 npm run preview    # serve the production build
 npm run typecheck  # tsc --noEmit
+npm run deploy     # build + publish dist/ to Cloudflare Workers
 ```
+
+## Deploying
+
+MUG is a static single-page app, deployed as a Cloudflare Worker with static assets (no server code). `wrangler.jsonc` points Wrangler at `dist/` with SPA fallback, so the same origin serves the app, the bundled fonts, and the vendored MediaPipe runtime/model under `/mediapipe/`.
+
+```sh
+npx wrangler login   # once per machine
+npm run deploy       # vite build + wrangler deploy
+```
+
+The deploy prints the live `*.workers.dev` URL. Any static host (Cloudflare Pages, Netlify, S3 + CDN) works too — just publish `dist/` and serve `index.html` for unknown paths. Camera access needs HTTPS, which Workers provides by default.
 
 ## Keyboard shortcuts
 
@@ -41,9 +53,10 @@ npm run typecheck  # tsc --noEmit
 
 ## How it works
 
-- **Rendering** (`src/lib/renderer.ts`): one Canvas 2D pipeline per frame. The video (or demo portrait) is cover-cropped and color-graded with `ctx.filter`, an optional soft glow is screen-blended from a scratch canvas, and each filter draws its vector overlays on top in canvas pixel space.
+- **Rendering** (`src/lib/renderer.ts`): one Canvas 2D pipeline per frame. The video (or demo portrait) is cover-cropped and color-graded with `ctx.filter`, an optional soft glow is screen-blended from a scratch canvas, and each filter draws on top in canvas pixel space. Filters that need the graded frame itself set `needsBase: true`; the renderer then keeps a cover-cropped copy in `scene.base` so a look can blur, split, re-frame, or re-slice its own pixels.
+- **Optics toolkit** (`src/lib/fx.ts`): shared frame-level post-processing used by the looks — `bloom` (downscaled blur, screen-blended), `chromaSplit` (red/cyan channel offset), `glitchScan` / `resliceBase` (horizontal strip re-slicing for VHS wobble and glitch tears), `baseInRect` + `inMappedRect` (draw the photo inside a film gate or pasted print while keeping face-tracked props aligned), plus `sunRays`, `bokeh`, `lensFlare`, `starfield`, `cloudShape`, and small path helpers. Every helper is scaled by the stage scale and blends with the intensity slider.
 - **Face tracking** (`src/lib/tracker.ts`): `FaceLandmarker` in `VIDEO` mode, loaded lazily when the camera starts. The GPU delegate is tried first with a CPU fallback. Landmarks are normalized and transformed with the same cover crop and mirror as the video, then reduced to a face pose (`buildFacePose`) that filters use to position props.
-- **Filters** (`src/lib/filters/`): each filter is a small typed module with metadata (name, category, description, tags, swatch, grade) and a `draw(ctx, scene)` function. The filter deck thumbnails are rendered with the same engine as the stage.
+- **Filters** (`src/lib/filters/`): each filter is a small typed module with metadata (name, category, description, tags, swatch, grade) and a `draw(ctx, scene)` function. Every look works with or without a detected face, and with the frame mirrored. The filter deck thumbnails are rendered with the same engine as the stage.
 - **Demo mode** (`src/lib/demo.ts`): an illustrated portrait plus 478 synthetic landmarks so every filter can be previewed without a camera.
 - **Offline assets**: the MediaPipe WASM runtime and `face_landmarker.task` model are vendored under `public/mediapipe/`; fonts are bundled via `@fontsource`.
 
@@ -68,11 +81,13 @@ src/
   lib/
     demo.ts             # illustrated demo portrait + landmarks
     draw.ts             # shared canvas helpers
+    fx.ts               # frame-level optics toolkit (bloom, chroma split, VHS, rays…)
     renderer.ts         # frame pipeline + thumbnail renderer
     sound.ts            # synthesized shutter click
     tracker.ts          # MediaPipe FaceLandmarker wrapper
     filters/            # 13 filter definitions by category
   styles.css            # neo-editorial design system
+wrangler.jsonc          # Cloudflare Workers static-assets deploy config
 ```
 
 ## Browser support
