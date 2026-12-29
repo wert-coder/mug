@@ -791,13 +791,21 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion, paused 
 
   const deleteShot = useCallback(
     (id: string) => {
-      const target = shotsRef.current.find((shot) => shot.id === id);
+      const list = shotsRef.current;
+      const target = list.find((shot) => shot.id === id);
       if (!target) return;
       URL.revokeObjectURL(target.url);
-      const next = shotsRef.current.filter((shot) => shot.id !== id);
+      const next = list.filter((shot) => shot.id !== id);
       shotsRef.current = next;
       setShots(next);
-      setOpenShotId((current) => (current === id ? null : current));
+      setOpenShotId((current) => {
+        if (current !== id) return current;
+        // Keep the viewer on the next available photo in roll order (newest
+        // first). Only return to the studio when no photos are left.
+        if (next.length === 0) return null;
+        const removedAt = Math.max(0, list.findIndex((shot) => shot.id === id));
+        return next[Math.min(removedAt, next.length - 1)].id;
+      });
       showNotice('Shot deleted.');
     },
     [showNotice],
