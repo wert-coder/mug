@@ -11,6 +11,7 @@ import {
   rng,
   rr,
 } from '../draw';
+import { bloom, glitchScan, type Ctx } from '../fx';
 import { MONO, inFace, setFont } from './helpers';
 
 /* ------------------------------------------------------------------ */
@@ -51,21 +52,111 @@ const NEON_ACCENTS: Array<[number, number]> = [
 
 const NEON_NODES = [33, 133, 362, 263, 1, 2, 98, 327, 10, 151, 152, 234, 454, 50, 280];
 
+function neonGrid(ctx: Ctx, W: number, H: number, t: number, s: number) {
+  const horizon = H * (H > W ? 0.7 : 0.72);
+  ctx.save();
+
+  // Dusk settling over the lower frame.
+  const dusk = ctx.createLinearGradient(0, horizon - H * 0.12, 0, H);
+  dusk.addColorStop(0, 'rgba(12,6,44,0)');
+  dusk.addColorStop(0.35, 'rgba(20,10,70,0.34)');
+  dusk.addColorStop(0.75, 'rgba(44,12,96,0.5)');
+  dusk.addColorStop(1, 'rgba(8,4,30,0.74)');
+  ctx.fillStyle = dusk;
+  ctx.fillRect(0, horizon - H * 0.12, W, H - horizon + H * 0.12);
+
+  ctx.globalCompositeOperation = 'screen';
+
+  // Horizon glow.
+  const hg = ctx.createLinearGradient(0, horizon - 14 * s, 0, horizon + 14 * s);
+  hg.addColorStop(0, 'rgba(255,70,200,0)');
+  hg.addColorStop(0.5, 'rgba(255,128,224,0.4)');
+  hg.addColorStop(1, 'rgba(80,220,255,0)');
+  ctx.fillStyle = hg;
+  ctx.fillRect(0, horizon - 14 * s, W, 28 * s);
+
+  // Receding rails toward the vanishing point.
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(110,236,255,0.36)';
+  ctx.shadowColor = 'rgba(64,220,255,0.65)';
+  ctx.shadowBlur = 7 * s;
+  ctx.lineWidth = 1.4 * s;
+  const vpX = W * 0.5;
+  for (let i = -10; i <= 10; i++) {
+    ctx.beginPath();
+    ctx.moveTo(vpX + i * W * 0.018, horizon);
+    ctx.lineTo(vpX + i * W * 0.23, H * 1.02);
+    ctx.stroke();
+  }
+
+  // Cross lines rushing toward the camera.
+  ctx.strokeStyle = 'rgba(255,96,214,0.42)';
+  ctx.shadowColor = 'rgba(255,64,200,0.65)';
+  const phase = (t * 0.22) % 1;
+  for (let i = 0; i < 9; i++) {
+    const p = Math.pow((i + phase) / 9, 2.25);
+    const y = horizon + p * (H - horizon) * 1.04;
+    ctx.lineWidth = (0.9 + p * 2.2) * s;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 const neonArcade: FilterDef = {
   id: 'neon-arcade',
   name: 'Neon Arcade',
   category: 'cool',
   categoryLabel: 'Cool',
-  description: 'Glowing wireframe, a hologram visor, and full sci-fi HUD.',
+  description: 'RGB-split glitches, a synced wireframe face, and a synthwave horizon.',
   tags: ['cyber', 'neon', 'glitch'],
   swatch: { bg: '#1A1042', accent: '#53F4FF', ink: '#E9FBFF' },
-  grade: { brightness: 0.98, contrast: 1.17, saturate: 1.22, sepia: 0, hueRotate: -14 },
-  glow: { blur: 14, alpha: 0.18 },
+  grade: { brightness: 0.97, contrast: 1.17, saturate: 1.24, sepia: 0, hueRotate: -14 },
+  needsBase: true,
   draw(ctx, scene) {
     const { W, H, t, amount: a, scale: s, face } = scene;
     ctx.save();
     ctx.globalAlpha = a;
 
+    // Glitch burst schedule.
+    const burst = Math.max(0, Math.sin(t * 1.9 + 0.4) * Math.cos(t * 0.71 + 1.3));
+    const burstAmt = clamp((burst - 0.55) / 0.45, 0, 1);
+    const tick = Math.floor(t * 14);
+    const tearRand = rng(tick * 7919 + 17);
+    const tears: Array<[number, number, number]> = [];
+    if (burstAmt > 0.02) {
+      for (let i = 0; i < 6; i++) {
+        tears.push([
+          tearRand() * H,
+          Math.max(2, Math.floor((4 + tearRand() * 26) * s)),
+          (tearRand() * 2 - 1) * 56 * s * burstAmt,
+        ]);
+      }
+    }
+
+    // Frame-level RGB split + horizontal tear during bursts.
+    glitchScan(ctx, scene, {
+      dx: (2.6 + burstAmt * 17) * s,
+      dy: (0.5 + burstAmt * 2.4) * s,
+      strips: burstAmt > 0.02 ? 84 : 1,
+      offsetAt:
+        burstAmt > 0.02
+          ? (y) => {
+              let off = 0;
+              for (const [ty, th, tdx] of tears) {
+                if (y >= ty && y <= ty + th) off += tdx;
+              }
+              return off;
+            }
+          : undefined,
+    });
+
+    // Neon halation.
+    bloom(ctx, scene, 20, 0.36 * a, '#63e9ff', 'screen');
+
+    // Tinted air.
     linearWash(
       ctx,
       W,
@@ -75,14 +166,18 @@ const neonArcade: FilterDef = {
       1,
       1,
       [
-        [0, 'rgba(30,72,255,0.52)'],
-        [0.48, 'rgba(66,18,152,0.42)'],
-        [1, 'rgba(255,32,150,0.42)'],
+        [0, 'rgba(30,72,255,0.42)'],
+        [0.48, 'rgba(66,18,152,0.36)'],
+        [1, 'rgba(255,32,150,0.38)'],
       ],
       'soft-light',
+      a,
     );
-    lightWash(ctx, W, H, W * 0.88, H * 0.1, W * 0.6, '62,241,255', 0.3, 'screen');
-    lightWash(ctx, W, H, W * 0.08, H * 0.92, W * 0.6, '255,46,176', 0.3, 'screen');
+    lightWash(ctx, W, H, W * 0.88, H * 0.1, W * 0.62, '62,241,255', 0.3 * a, 'screen');
+    lightWash(ctx, W, H, W * 0.08, H * 0.92, W * 0.62, '255,46,176', 0.3 * a, 'screen');
+
+    // Synthwave floor grid.
+    neonGrid(ctx, W, H, t, s);
 
     if (face) {
       const pts = face.pts;
@@ -274,41 +369,33 @@ const neonArcade: FilterDef = {
       ctx.restore();
     }
 
-    // Edge colour fringing, darkness, then glitch bursts.
+    // Edge colour fringing.
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    const fringeL = ctx.createLinearGradient(0, 0, W * 0.12, 0);
-    fringeL.addColorStop(0, 'rgba(63,236,255,0.24)');
+    const fringeL = ctx.createLinearGradient(0, 0, W * 0.14, 0);
+    fringeL.addColorStop(0, 'rgba(63,236,255,0.26)');
     fringeL.addColorStop(1, 'rgba(63,236,255,0)');
     ctx.fillStyle = fringeL;
-    ctx.fillRect(0, 0, W * 0.12, H);
-    const fringeR = ctx.createLinearGradient(W, 0, W * 0.88, 0);
-    fringeR.addColorStop(0, 'rgba(255,52,196,0.24)');
+    ctx.fillRect(0, 0, W * 0.14, H);
+    const fringeR = ctx.createLinearGradient(W, 0, W * 0.86, 0);
+    fringeR.addColorStop(0, 'rgba(255,52,196,0.26)');
     fringeR.addColorStop(1, 'rgba(255,52,196,0)');
     ctx.fillStyle = fringeR;
-    ctx.fillRect(W * 0.88, 0, W * 0.12, H);
+    ctx.fillRect(W * 0.86, 0, W * 0.14, H);
     ctx.restore();
 
     drawVignette(ctx, W, H, '10,4,42', 0.56, 0.46, 1);
 
-    // Occasional horizontal glitch tears.
-    const burst = Math.max(0, Math.sin(t * 1.9 + 0.4) * Math.cos(t * 0.71 + 1.3));
-    if (burst > 0.62) {
-      const strength = clamp((burst - 0.62) / 0.38, 0, 1);
-      const tick = Math.floor(t * 14);
-      const r = rng(tick * 7919 + 17);
+    // Neon slivers where the tears slid apart.
+    if (tears.length) {
       ctx.save();
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      const cw = ctx.canvas.width;
-      const ch = ctx.canvas.height;
-      for (let i = 0; i < 5; i++) {
-        const y = Math.floor(r() * ch);
-        const h = Math.max(2, Math.floor((4 + r() * 22) * s));
-        const dx = (r() * 2 - 1) * 48 * s * strength;
-        ctx.drawImage(ctx.canvas, 0, y, cw, h, dx, y, cw, h);
-        const gapX = dx > 0 ? 0 : cw + dx;
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,58,204,0.28)' : 'rgba(72,241,255,0.26)';
-        ctx.fillRect(gapX, y, Math.abs(dx) + 1, h);
+      ctx.globalCompositeOperation = 'screen';
+      for (let i = 0; i < tears.length; i++) {
+        const [ty, th, tdx] = tears[i];
+        const gapW = Math.abs(tdx) + 2;
+        const gapX = tdx > 0 ? 0 : W - gapW;
+        ctx.fillStyle = i % 2 === 0 ? `rgba(255,58,204,${0.3 * burstAmt})` : `rgba(72,241,255,${0.3 * burstAmt})`;
+        ctx.fillRect(gapX, ty, gapW, th);
       }
       ctx.restore();
     }
@@ -345,7 +432,7 @@ const neonArcade: FilterDef = {
     ctx.textAlign = 'left';
     ctx.fillText('NEON ARCADE // SYS.ONLINE', 48 * s, 64 * s);
     ctx.textAlign = 'right';
-    ctx.fillText('SIGNAL 100%', W - 48 * s, 64 * s);
+    ctx.fillText(`SIGNAL ${Math.round(100 - burstAmt * 34)}%`, W - 48 * s, 64 * s);
     ctx.textAlign = 'left';
     ctx.fillText('> SUBJECT: ICONIC', 48 * s, H - 48 * s);
     ctx.textAlign = 'right';
@@ -354,8 +441,8 @@ const neonArcade: FilterDef = {
     ctx.fillText('CH.09 // 144HZ', W - 48 * s, H - 48 * s);
     ctx.restore();
 
-    drawScanlines(ctx, W, H, 0.2);
-    drawGrain(ctx, W, H, t, 0.16);
+    drawScanlines(ctx, W, H, 0.2 * a);
+    drawGrain(ctx, W, H, t, 0.18 * a);
 
     ctx.restore();
   },
@@ -390,15 +477,53 @@ const staticFm: FilterDef = {
   name: 'Static FM',
   category: 'cool',
   categoryLabel: 'Cool',
-  description: 'Found-footage VHS, tracking wobble, and a timestamp to prove it.',
+  description: 'Found-footage VHS: tracking wobble, RGB bleed, tape tears and timecode.',
   tags: ['vhs', 'glitch', 'retro-tech'],
   swatch: { bg: '#25206B', accent: '#FF5C9E', ink: '#F7F1FF' },
-  grade: { brightness: 0.985, contrast: 1.06, saturate: 0.82, sepia: 0.12, hueRotate: -6 },
-  glow: { blur: 16, alpha: 0.22 },
+  grade: { brightness: 0.985, contrast: 1.06, saturate: 0.84, sepia: 0.1, hueRotate: -6 },
+  needsBase: true,
   draw(ctx, scene) {
     const { W, H, t, amount: a, scale: s } = scene;
     ctx.save();
     ctx.globalAlpha = a;
+
+    // Occasional violent tracking tear.
+    const wave = Math.pow(Math.max(0, Math.sin(t * 1.05 + 0.4)), 12);
+    const tick = Math.floor(t * 12);
+    const tearRand = rng(tick * 104729 + 7);
+    const tears: Array<[number, number, number]> = [];
+    if (wave > 0.06) {
+      const count = 3 + Math.floor(wave * 4);
+      for (let i = 0; i < count; i++) {
+        tears.push([
+          tearRand() * H,
+          Math.max(2, Math.floor((3 + tearRand() * 24) * s)),
+          (tearRand() * 2 - 1) * 60 * s * (0.5 + wave),
+        ]);
+      }
+    }
+
+    // Rolling tracking band (inches down the screen, then loops).
+    const bandH = Math.max(40, 88 * s);
+    const bandY = ((t * 0.085) % 1) * (H + bandH * 2.4) - bandH * 1.2;
+
+    glitchScan(ctx, scene, {
+      dx: 3.4 * s,
+      dy: 0.9 * s,
+      strips: 80,
+      offsetAt: (y, _HH, sc) => {
+        let off = Math.sin(y * 0.045 + t * 3.2) * 1.9 * sc + Math.sin(y * 0.011 - t * 1.7) * 3.4 * sc;
+        const db = y - bandY;
+        if (Math.abs(db) < bandH * 0.5) {
+          const f = Math.cos((db / bandH) * Math.PI);
+          off += Math.sin(t * 13 + y * 0.08) * 22 * sc * f * f + 10 * sc * f;
+        }
+        for (const [ty, th, tdx] of tears) {
+          if (y >= ty && y <= ty + th) off += tdx;
+        }
+        return off;
+      },
+    });
 
     // Faded tape colour.
     linearWash(
@@ -410,63 +535,49 @@ const staticFm: FilterDef = {
       1,
       1,
       [
-        [0, 'rgba(86,92,255,0.4)'],
-        [0.5, 'rgba(255,104,190,0.24)'],
-        [1, 'rgba(60,232,218,0.34)'],
+        [0, 'rgba(86,92,255,0.38)'],
+        [0.5, 'rgba(255,104,190,0.22)'],
+        [1, 'rgba(60,232,218,0.32)'],
       ],
       'soft-light',
+      a,
     );
-    lightWash(ctx, W, H, W * 0.94, H * 0.08, W * 0.62, '112,72,255', 0.24, 'screen');
+    lightWash(ctx, W, H, W * 0.94, H * 0.08, W * 0.62, '112,72,255', 0.24 * a, 'screen');
+    lightWash(ctx, W, H, W * 0.06, H * 0.86, W * 0.55, '52,226,214', 0.16 * a, 'screen');
 
-    // Self-referential tape glitches.
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    const cw = ctx.canvas.width;
-    const ch = ctx.canvas.height;
+    // Tape halation.
+    bloom(ctx, scene, 16, 0.3 * a, '#c8b4ff', 'screen');
 
-    // Rolling tracking band.
-    const bandH = Math.max(40, 86 * s);
-    const bandY = ((t * 0.052) % 1) * (ch + bandH * 2) - bandH * 1.5;
-    if (bandY + bandH > 0 && bandY < ch) {
-      const y0 = Math.max(0, Math.floor(bandY));
-      const y1 = Math.min(ch, Math.ceil(bandY + bandH));
-      const bh = y1 - y0;
-      if (bh > 4) {
-        const shift = Math.sin(t * 11) * 12 * s + Math.sin(t * 4.3) * 7 * s;
-        const sub = Math.max(1, Math.round(bh / 3));
-        for (let i = 0; i < 3; i++) {
-          const sy = y0 + i * sub;
-          const sh = Math.min(sub, ch - sy);
-          if (sh <= 0) continue;
-          const dx = shift * (1 - i * 0.22) + Math.sin(t * 17 + i * 2.2) * 4 * s;
-          ctx.drawImage(ctx.canvas, 0, sy, cw, sh, dx, sy, cw, sh);
-        }
-        ctx.fillStyle = 'rgba(248,242,255,0.16)';
-        ctx.fillRect(0, y0, cw, bh);
+    // Tracking-band artefacts.
+    if (bandY + bandH > 0 && bandY < H) {
+      const y0 = Math.max(0, bandY);
+      const bh = Math.min(H, bandY + bandH) - y0;
+      if (bh > 2) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.fillStyle = 'rgba(248,242,255,0.13)';
+        ctx.fillRect(0, y0, W, bh);
+        ctx.restore();
         ctx.fillStyle = 'rgba(8,4,26,0.16)';
-        ctx.fillRect(0, y0 + bh * 0.32, cw, bh * 0.3);
-        ctx.fillStyle = 'rgba(255,255,255,0.3)';
-        ctx.fillRect(0, y0 + bh * 0.88, cw, Math.max(1, 2 * s));
+        ctx.fillRect(0, y0 + bh * 0.32, W, bh * 0.3);
+        ctx.fillStyle = 'rgba(255,255,255,0.32)';
+        ctx.fillRect(0, y0 + bh * 0.88, W, Math.max(1, 2 * s));
       }
     }
 
-    // Sudden tracking tears.
-    const wave = Math.pow(Math.max(0, Math.sin(t * 1.05 + 0.4)), 10);
-    if (wave > 0.08) {
-      const tick = Math.floor(t * 12);
-      const r = rng(tick * 104729 + 7);
-      const count = 3 + Math.floor(wave * 3);
-      for (let i = 0; i < count; i++) {
-        const y = Math.floor(r() * ch);
-        const h = Math.max(2, Math.floor((3 + r() * 26) * s));
-        const dx = (r() * 2 - 1) * 58 * s * (0.45 + wave);
-        ctx.drawImage(ctx.canvas, 0, y, cw, Math.min(h, ch - y), dx, y, cw, Math.min(h, ch - y));
-        const gapX = dx > 0 ? 0 : cw + dx;
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,72,198,0.3)' : 'rgba(94,238,255,0.28)';
-        ctx.fillRect(gapX, y, Math.abs(dx) + 1, Math.min(h, ch - y));
+    // Neon slivers where tears slid apart.
+    if (tears.length) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      for (let i = 0; i < tears.length; i++) {
+        const [ty, th, tdx] = tears[i];
+        const gapW = Math.abs(tdx) + 2;
+        const gapX = tdx > 0 ? 0 : W - gapW;
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,72,198,0.34)' : 'rgba(94,238,255,0.3)';
+        ctx.fillRect(gapX, ty, gapW, th);
       }
+      ctx.restore();
     }
-    ctx.restore();
 
     // Tape fringing + vignette.
     ctx.save();
@@ -484,18 +595,18 @@ const staticFm: FilterDef = {
     ctx.restore();
 
     drawVignette(ctx, W, H, '10,6,30', 0.54, 0.44, 1);
-    // VHS chroma noise + scanlines over the whole picture.
-    for (let i = 0; i < 2; i++) {
-      const y = H * (0.2 + randBand(t, i));
-      const g = ctx.createLinearGradient(0, y - 6 * s, 0, y + 6 * s);
-      g.addColorStop(0, 'rgba(255,255,255,0)');
-      g.addColorStop(0.5, 'rgba(255,255,255,0.12)');
-      g.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, y - 6 * s, W, 12 * s);
-    }
-    drawScanlines(ctx, W, H, 0.28);
-    drawGrain(ctx, W, H, t, 0.5, 'overlay');
+
+    // Head-switching noise strip at the very bottom.
+    ctx.save();
+    const noise = ctx.createLinearGradient(0, H - 16 * s, 0, H);
+    noise.addColorStop(0, 'rgba(255,255,255,0)');
+    noise.addColorStop(1, 'rgba(255,255,255,0.22)');
+    ctx.fillStyle = noise;
+    ctx.fillRect(0, H - 16 * s, W, 16 * s);
+    ctx.restore();
+
+    drawScanlines(ctx, W, H, 0.28 * a);
+    drawGrain(ctx, W, H, t, 0.5 * a, 'overlay');
 
     // OSD: PLAY ▶
     ctx.save();
@@ -577,11 +688,5 @@ const staticFm: FilterDef = {
     ctx.restore();
   },
 };
-
-function randBand(t: number, i: number) {
-  const tick = Math.floor(t * 2.2 + i * 0.37);
-  const v = Math.sin(tick * 127.1 + i * 311.7) * 43758.5453;
-  return 0.2 + (v - Math.floor(v)) * 0.6;
-}
 
 export const COOL_FILTERS: FilterDef[] = [neonArcade, staticFm];

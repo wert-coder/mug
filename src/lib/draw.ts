@@ -4,6 +4,12 @@ export const clamp = (v: number, min = 0, max = 1) => Math.min(max, Math.max(min
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const smooth = (t: number) => t * t * (3 - 2 * t);
 
+/** Deterministic pseudo-random in [0, 1) sampled by seed + index. */
+export function randAt(seed: number, i: number) {
+  const x = Math.sin(seed * 127.1 + i * 311.7) * 43758.5453123;
+  return x - Math.floor(x);
+}
+
 /** Small deterministic RNG so animated details never flicker randomly between frames. */
 export function rng(seed: number) {
   let a = seed >>> 0;

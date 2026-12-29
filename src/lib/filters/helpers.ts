@@ -70,13 +70,7 @@ export function withLayer(
 }
 
 /** Film grain + no real randomness so frames stay stable and reproducible. */
-export { drawGrain, drawHalftone, drawScanlines, drawVignette, lightWash, linearWash } from '../draw';
-
-/** Deterministic pseudo-random each time the returned value is sampled. */
-export function randAt(seed: number, i: number) {
-  const x = Math.sin(seed * 127.1 + i * 311.7) * 43758.5453123;
-  return x - Math.floor(x);
-}
+export { drawGrain, drawHalftone, drawScanlines, drawVignette, lightWash, linearWash, randAt } from '../draw';
 
 /** A classic rounded, fuzzy-edged cloud path for side props. */
 export function puffyCloud(

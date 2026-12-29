@@ -117,6 +117,30 @@ function gradeString(g: Grade) {
 let glowCanvas: HTMLCanvasElement | null = null;
 let glowCtx: CanvasRenderingContext2D | null = null;
 
+let baseCanvas: HTMLCanvasElement | null = null;
+let baseCtx: CanvasRenderingContext2D | null = null;
+
+function paintBase(
+  ctx: CanvasRenderingContext2D,
+  source: CanvasImageSource,
+  crop: Crop,
+  W: number,
+  H: number,
+  mirror: boolean,
+  needsGrade: boolean,
+  grade: Grade,
+) {
+  ctx.save();
+  ctx.clearRect(0, 0, W, H);
+  if (needsGrade) ctx.filter = gradeString(grade);
+  if (mirror) {
+    ctx.translate(W, 0);
+    ctx.scale(-1, 1);
+  }
+  ctx.drawImage(source, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, W, H);
+  ctx.restore();
+}
+
 function applyGlow(ctx: CanvasRenderingContext2D, blur: number, alpha: number) {
   const W = ctx.canvas.width;
   const H = ctx.canvas.height;
@@ -161,14 +185,21 @@ export function renderScene(
     grade.sepia > 0.001 ||
     Math.abs(grade.hueRotate) > 0.01;
 
-  ctx.save();
-  if (needsGrade) ctx.filter = gradeString(grade);
-  if (mirror) {
-    ctx.translate(W, 0);
-    ctx.scale(-1, 1);
+  let base: HTMLCanvasElement | null = null;
+  if (filter.needsBase) {
+    if (!baseCanvas || baseCanvas.width !== W || baseCanvas.height !== H) {
+      baseCanvas = makeCanvas(W, H);
+      baseCtx = baseCanvas.getContext('2d', { alpha: false });
+    }
+    if (baseCtx) {
+      paintBase(baseCtx, source, crop, W, H, mirror, needsGrade, grade);
+      base = baseCanvas;
+      ctx.drawImage(baseCanvas, 0, 0);
+    }
   }
-  ctx.drawImage(source, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, W, H);
-  ctx.restore();
+  if (!base) {
+    paintBase(ctx, source, crop, W, H, mirror, needsGrade, grade);
+  }
 
   if (filter.glow && amount > 0.01) {
     applyGlow(ctx, filter.glow.blur * (W / 1280), filter.glow.alpha * amount);
@@ -182,6 +213,7 @@ export function renderScene(
     amount,
     scale: W / 1280,
     face,
+    base,
   };
 
   if (amount > 0.001) {

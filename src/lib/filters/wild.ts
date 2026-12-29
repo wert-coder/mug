@@ -6,17 +6,26 @@ import {
   heartPath,
   lightWash,
   linearWash,
+  randAt,
+  rr,
   sparkle,
   starPath,
 } from '../draw';
+import {
+  bloom,
+  bokeh,
+  chromaSplit,
+  glow,
+  starfield,
+  sunRays,
+  type Ctx,
+} from '../fx';
 import {
   MONO,
   SANS,
   SERIF,
   drawHalftone,
   inFace,
-  puffyCloud,
-  randAt,
   setFont,
 } from './helpers';
 
@@ -61,19 +70,36 @@ function zineSeeded(seed: number) {
   };
 }
 
+function burstPath(ctx: Ctx, cx: number, cy: number, outer: number, inner: number, points: number, rot: number) {
+  ctx.beginPath();
+  for (let i = 0; i < points * 2; i++) {
+    const r = i % 2 === 0 ? outer : inner;
+    const ang = rot + (i * Math.PI) / points;
+    const x = cx + Math.cos(ang) * r;
+    const y = cy + Math.sin(ang) * r;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+}
+
 const paperRiot: FilterDef = {
   id: 'paper-riot',
   name: 'Paper Riot',
   category: 'wild',
   categoryLabel: 'Wild',
-  description: 'Torn zines, a cut-paper crown, and DIY punk attitude.',
+  description: 'Risograph misprint, halftone dots, a cut-paper burst and DIY punk crown.',
   tags: ['zine', 'punk', 'collage'],
   swatch: { bg: '#F4E7CD', accent: '#FF5436', ink: '#17130F' },
   grade: { brightness: 1.03, contrast: 1.2, saturate: 0.86, sepia: 0.05, hueRotate: -12 },
+  needsBase: true,
   draw(ctx, scene) {
     const { W, H, t, amount: a, scale: s, face } = scene;
     ctx.save();
     ctx.globalAlpha = a;
+
+    // Risograph misregistration: red/cyan plates a hair out of alignment.
+    chromaSplit(ctx, scene, 2.8 * s, 0.9 * s);
 
     // Poster-print colour cast + photocopy dots.
     linearWash(
@@ -85,14 +111,73 @@ const paperRiot: FilterDef = {
       1,
       1,
       [
-        [0, 'rgba(255,212,74,0.45)'],
-        [0.5, 'rgba(255,116,70,0.22)'],
-        [1, 'rgba(56,92,255,0.28)'],
+        [0, 'rgba(255,212,74,0.42)'],
+        [0.5, 'rgba(255,116,70,0.2)'],
+        [1, 'rgba(56,92,255,0.26)'],
       ],
       'soft-light',
+      a,
     );
-    lightWash(ctx, W, H, W * 0.9, H * 0.05, W * 0.6, '255,220,110', 0.22, 'screen');
-    drawHalftone(ctx, W, H, 0.32, '#16120E', 10, 1.75, 'multiply');
+    lightWash(ctx, W, H, W * 0.9, H * 0.05, W * 0.62, '255,220,110', 0.24 * a, 'screen');
+    drawHalftone(ctx, W, H, 0.3 * a, '#16120E', 10, 1.75, 'multiply');
+
+    // Cut-paper starburst medallion framing the head (a spiky ring so the
+    // face stays visible in the middle).
+    const ed = face ? face.eyeDist : 118 * s;
+    const bx = face ? face.eyeMid.x : W * 0.6;
+    const by = face ? face.eyeMid.y + ed * 0.08 : H * 0.42;
+    const burstOuter = ed * 2.62;
+    const burstInner = burstOuter * 0.76;
+    const holeRx = ed * 1.68;
+    const holeRy = ed * 1.8;
+    const burstRot = t * 0.07 + 0.12;
+    const burstRing = (ox: number, oy: number, rot: number) => {
+      burstPath(ctx, bx + ox, by + oy, burstOuter, burstInner, 16, rot);
+      ctx.ellipse(bx + ox, by + oy, holeRx, holeRy, 0, 0, TAU);
+    };
+    ctx.save();
+    // Misregistered pink plate.
+    burstRing(9 * s, 8 * s, burstRot + 0.03);
+    ctx.fillStyle = '#FF6F9A';
+    ctx.fill('evenodd');
+    // Main yellow paper.
+    burstRing(0, 0, burstRot);
+    const gold = ctx.createRadialGradient(bx - burstOuter * 0.2, by - burstOuter * 0.25, 10 * s, bx, by, burstOuter);
+    gold.addColorStop(0, '#FFEA74');
+    gold.addColorStop(0.6, '#FFD044');
+    gold.addColorStop(1, '#FFA82E');
+    ctx.fillStyle = gold;
+    ctx.shadowColor = 'rgba(18,10,4,0.35)';
+    ctx.shadowBlur = 18 * s;
+    ctx.shadowOffsetY = 6 * s;
+    ctx.fill('evenodd');
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    // Halftone dots printed inside the paper ring.
+    ctx.save();
+    burstRing(0, 0, burstRot);
+    ctx.clip('evenodd');
+    ctx.translate(bx, by);
+    ctx.rotate(0.5);
+    drawHalftone(ctx, burstOuter * 3, burstOuter * 3, 0.32, '#C23A1E', 12, 2.0, 'multiply');
+    // Second plate of dots drifting the other way.
+    ctx.rotate(-0.9);
+    ctx.translate(burstOuter * 0.04, -burstOuter * 0.03);
+    drawHalftone(ctx, burstOuter * 3, burstOuter * 3, 0.18, '#1F4BD8', 12, 1.5, 'multiply');
+    ctx.restore();
+    burstPath(ctx, bx, by, burstOuter, burstInner, 16, burstRot);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 6.5 * s;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    // Inner rim of the medallion.
+    ctx.beginPath();
+    ctx.ellipse(bx, by, holeRx, holeRy, 0, 0, TAU);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 5 * s;
+    ctx.stroke();
+    ctx.restore();
 
     // Face-tracked paper crown + stickers.
     if (face) {
@@ -127,17 +212,18 @@ const paperRiot: FilterDef = {
         c.restore();
         // Main paper crown.
         crown(0, 0);
-        const gold = c.createLinearGradient(0, -2, 0, -1.15);
-        gold.addColorStop(0, '#FFEA66');
-        gold.addColorStop(0.55, '#FFC943');
-        gold.addColorStop(1, '#FF9F30');
-        c.fillStyle = gold;
+        const goldCrown = c.createLinearGradient(0, -2, 0, -1.15);
+        goldCrown.addColorStop(0, '#FFEA66');
+        goldCrown.addColorStop(0.55, '#FFC943');
+        goldCrown.addColorStop(1, '#FF9F30');
+        c.fillStyle = goldCrown;
         c.shadowColor = 'rgba(15,10,5,0.4)';
         c.shadowBlur = 12 * s;
         c.shadowOffsetY = 4 * s;
         c.fill();
         c.shadowColor = 'transparent';
         c.shadowBlur = 0;
+        c.shadowOffsetY = 0;
         c.strokeStyle = INK;
         c.lineWidth = 0.06;
         c.lineJoin = 'round';
@@ -233,12 +319,12 @@ const paperRiot: FilterDef = {
     // Paper-scrap confetti.
     const scrapColors = ['#FF5A3A', '#3E5CFF', '#FFD84D', '#FF9BC0', '#F4EAD3'];
     for (let i = 0; i < 14; i++) {
-      const bx = W * (0.06 + randAt(31.4, i) * 0.88);
-      const by = H * (0.12 + randAt(8.8, i) * 0.76) + Math.sin(t * 0.7 + i * 1.8) * 11 * s;
+      const cx = W * (0.06 + randAt(31.4, i) * 0.88);
+      const cy = H * (0.12 + randAt(8.8, i) * 0.76) + Math.sin(t * 0.7 + i * 1.8) * 11 * s;
       const drift = Math.sin(t * 0.45 + i * 2.1) * 16 * s;
       const size = (7 + randAt(2.2, i) * 9) * s;
       ctx.save();
-      ctx.translate(bx + drift, by);
+      ctx.translate(cx + drift, cy);
       ctx.rotate(t * (0.25 + randAt(4.4, i) * 0.4) + i);
       ctx.beginPath();
       const shape = i % 3;
@@ -386,9 +472,9 @@ const paperRiot: FilterDef = {
     ctx.fillText('100% RECYCLED PAPER', W - 34 * s, H - 16 * s);
     ctx.restore();
 
-    drawVignette(ctx, W, H, '20,14,8', 0.28, 0.5, 1);
-    drawGrain(ctx, W, H, t, 0.4, 'overlay');
-    drawHalftone(ctx, W, H, 0.14, '#16120E', 10, 1.75, 'multiply');
+    drawVignette(ctx, W, H, '20,14,8', 0.26, 0.5, 1);
+    drawGrain(ctx, W, H, t, 0.36 * a, 'overlay');
+    drawHalftone(ctx, W, H, 0.12 * a, '#16120E', 10, 1.75, 'multiply');
 
     ctx.restore();
   },
@@ -398,18 +484,58 @@ const paperRiot: FilterDef = {
 /* Cosmic Kid                                                          */
 /* ------------------------------------------------------------------ */
 
-const COSMIC_COLORS = ['#FFFFFF', '#FFE68A', '#8EF4FF', '#FF9BEA', '#C7B8FF'];
+function drawShootingStars(ctx: Ctx, W: number, H: number, t: number, s: number, a: number) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 3; i++) {
+    const period = 3.8;
+    const p = (((t + i * 1.31) % period) + period) % period / period;
+    if (p > 0.24) continue;
+    const u = p / 0.24;
+    const ease = 1 - Math.pow(1 - u, 2.2);
+    const sx = W * (0.1 + i * 0.27 + randAt(4.2, i) * 0.1);
+    const sy = H * (0.06 + randAt(7.7, i) * 0.24);
+    const dirX = 0.86;
+    const dirY = 0.5;
+    const dist = W * 0.3;
+    const hx = sx + dirX * dist * ease;
+    const hy = sy + dirY * dist * ease;
+    const len = W * 0.15 * (0.5 + Math.sin(Math.PI * u) * 0.5);
+    const tx = hx - dirX * len;
+    const ty = hy - dirY * len;
+    const fade = Math.sin(Math.PI * Math.min(1, u * 1.15)) * a;
+    const g = ctx.createLinearGradient(tx, ty, hx, hy);
+    g.addColorStop(0, 'rgba(180,220,255,0)');
+    g.addColorStop(0.65, `rgba(200,232,255,${0.6 * fade})`);
+    g.addColorStop(1, `rgba(255,255,255,${0.95 * fade})`);
+    ctx.strokeStyle = g;
+    ctx.lineWidth = 3 * s;
+    ctx.shadowColor = 'rgba(150,210,255,0.9)';
+    ctx.shadowBlur = 12 * s;
+    ctx.beginPath();
+    ctx.moveTo(tx, ty);
+    ctx.lineTo(hx, hy);
+    ctx.stroke();
+    ctx.shadowBlur = 8 * s;
+    ctx.fillStyle = `rgba(255,255,255,${0.95 * fade})`;
+    ctx.beginPath();
+    ctx.arc(hx, hy, 3 * s, 0, TAU);
+    ctx.fill();
+  }
+  ctx.restore();
+}
 
 const cosmicKid: FilterDef = {
   id: 'cosmic-kid',
   name: 'Cosmic Kid',
   category: 'wild',
   categoryLabel: 'Wild',
-  description: 'Springy antennae, a bubble helmet, and your third eye wide open.',
+  description: 'Milky Way skies, shooting stars, springy antennae and a bubble helmet.',
   tags: ['alien', 'space', 'third eye'],
   swatch: { bg: '#6B4CFF', accent: '#B9FF66', ink: '#140B38' },
-  grade: { brightness: 0.97, contrast: 1.1, saturate: 1.22, sepia: 0, hueRotate: 8 },
-  glow: { blur: 18, alpha: 0.15 },
+  grade: { brightness: 0.95, contrast: 1.12, saturate: 1.24, sepia: 0, hueRotate: 8 },
+  needsBase: true,
   draw(ctx, scene) {
     const { W, H, t, amount: a, scale: s, face } = scene;
     ctx.save();
@@ -425,30 +551,95 @@ const cosmicKid: FilterDef = {
       0.8,
       1,
       [
-        [0, 'rgba(96,64,255,0.5)'],
-        [0.5, 'rgba(30,20,110,0.36)'],
-        [1, 'rgba(10,64,160,0.5)'],
+        [0, 'rgba(96,64,255,0.42)'],
+        [0.5, 'rgba(30,20,110,0.34)'],
+        [1, 'rgba(10,64,160,0.46)'],
       ],
       'soft-light',
+      a,
     );
-    lightWash(ctx, W, H, W * 0.18, H * 0.16, W * 0.62, '128,74,255', 0.36, 'screen');
-    lightWash(ctx, W, H, W * 0.84, H * 0.24, W * 0.58, '255,82,190', 0.26, 'screen');
-    lightWash(ctx, W, H, W * 0.74, H * 0.9, W * 0.66, '40,186,255', 0.28, 'screen');
-
-    // Star field.
-    for (let i = 0; i < 96; i++) {
-      const x = W * randAt(1.71, i) + Math.sin(t * 0.25 + i) * 4 * s;
-      const y = H * randAt(9.23, i);
-      const r = (0.8 + randAt(3.7, i) * 2.3) * s;
-      const pulse = 0.36 + 0.64 * Math.abs(Math.sin(t * (0.5 + randAt(7.1, i) * 1.6) + i * 1.37));
-      ctx.save();
-      ctx.globalAlpha = a * pulse;
-      ctx.fillStyle = COSMIC_COLORS[i % COSMIC_COLORS.length];
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, TAU);
-      ctx.fill();
-      ctx.restore();
+    // Crush the darks into space indigo.
+    linearWash(
+      ctx,
+      W,
+      H,
+      0,
+      0,
+      0.2,
+      1,
+      [
+        [0, 'rgba(30,16,84,0.54)'],
+        [0.6, 'rgba(24,12,74,0.3)'],
+        [1, 'rgba(14,8,52,0.62)'],
+      ],
+      'multiply',
+      a,
+    );
+    // Starlight bounce keeps the subject from going grey.
+    if (face) {
+      lightWash(
+        ctx,
+        W,
+        H,
+        face.eyeMid.x,
+        face.eyeMid.y + face.eyeDist * 0.2,
+        face.eyeDist * 3.6,
+        '255,198,186',
+        0.26 * a,
+        'soft-light',
+      );
     }
+
+    // Violet halation in the highlights.
+    bloom(ctx, scene, 26, 0.34 * a, '#8f7bff', 'screen');
+
+    // Nebula clouds.
+    glow(ctx, W * 0.18, H * 0.18, W * 0.42, '128,74,255', 0.42 * a, 'screen', 0.4);
+    glow(ctx, W * 0.84, H * 0.22, W * 0.4, '255,82,190', 0.3 * a, 'screen', 0.4);
+    glow(ctx, W * 0.72, H * 0.88, W * 0.46, '40,186,255', 0.32 * a, 'screen', 0.4);
+    glow(ctx, W * 0.08, H * 0.8, W * 0.34, '90,255,214', 0.18 * a, 'screen', 0.4);
+
+    // Milky Way band sweeping diagonally.
+    linearWash(
+      ctx,
+      W,
+      H,
+      0.06,
+      0.1,
+      0.94,
+      0.92,
+      [
+        [0, 'rgba(140,120,255,0)'],
+        [0.32, 'rgba(140,120,255,0.12)'],
+        [0.5, 'rgba(230,190,255,0.26)'],
+        [0.68, 'rgba(120,190,255,0.15)'],
+        [1, 'rgba(120,190,255,0)'],
+      ],
+      'screen',
+      a,
+    );
+
+    // Distant star field.
+    starfield(ctx, W, H, t, s, {
+      count: 140,
+      seed: 11,
+      color: '236,240,255',
+      maxR: 2.3,
+      alpha: 0.95 * a,
+      twinkle: 1.6,
+    });
+    // Coloured foreground stars.
+    starfield(ctx, W, H, t, s, {
+      count: 26,
+      seed: 47,
+      color: '255,232,170',
+      maxR: 3.4,
+      alpha: 0.9 * a,
+      twinkle: 2.6,
+    });
+
+    // Shooting stars.
+    drawShootingStars(ctx, W, H, t, s, a);
 
     // Face-tracked alien kit.
     if (face) {
@@ -655,8 +846,8 @@ const cosmicKid: FilterDef = {
       ctx.restore();
     });
 
-    drawVignette(ctx, W, H, '7,4,34', 0.58, 0.42, 1);
-    drawGrain(ctx, W, H, t, 0.18);
+    drawVignette(ctx, W, H, '7,4,34', 0.56, 0.42, 1);
+    drawGrain(ctx, W, H, t, 0.16 * a);
 
     ctx.save();
     ctx.globalAlpha = a * 0.9;
@@ -771,23 +962,166 @@ function drawBaroqueFrame(ctx: CanvasRenderingContext2D, W: number, H: number, s
   ctx.restore();
 }
 
+/** Point along a quadratic bezier. */
+function quadPt(p0: Pt, p1: Pt, p2: Pt, u: number): Pt {
+  const v = 1 - u;
+  return {
+    x: v * v * p0.x + 2 * v * u * p1.x + u * u * p2.x,
+    y: v * v * p0.y + 2 * v * u * p1.y + u * u * p2.y,
+  };
+}
+
+function drawRoyalCollar(c: CanvasRenderingContext2D, s: number, t: number) {
+  c.save();
+  c.translate(0, 1.48);
+
+  // Velvet cape spreading over the shoulders.
+  const cape = c.createLinearGradient(0, -0.1, 0, 2.3);
+  cape.addColorStop(0, '#941A35');
+  cape.addColorStop(0.45, '#6B0F24');
+  cape.addColorStop(1, '#3A0713');
+  c.fillStyle = cape;
+  c.shadowColor = 'rgba(8,2,0,0.5)';
+  c.shadowBlur = 18 * s;
+  c.shadowOffsetY = 6 * s;
+  c.beginPath();
+  c.moveTo(-0.5, 0.16);
+  c.bezierCurveTo(-1.3, 0.34, -2.3, 0.5, -2.95, 1.45);
+  c.lineTo(-2.4, 2.5);
+  c.lineTo(2.4, 2.5);
+  c.lineTo(2.95, 1.45);
+  c.bezierCurveTo(2.3, 0.5, 1.3, 0.34, 0.5, 0.16);
+  c.quadraticCurveTo(0, 0.42, -0.5, 0.16);
+  c.closePath();
+  c.fill();
+  c.shadowColor = 'transparent';
+  c.shadowBlur = 0;
+  c.shadowOffsetY = 0;
+
+  // Velvet fold shadows.
+  c.save();
+  c.clip();
+  c.strokeStyle = 'rgba(30,4,10,0.4)';
+  c.lineWidth = 0.08;
+  c.lineCap = 'round';
+  for (const side of [-1, 1]) {
+    c.beginPath();
+    c.moveTo(side * 1.1, 0.7);
+    c.quadraticCurveTo(side * 1.35, 1.4, side * 1.2, 2.2);
+    c.stroke();
+    c.beginPath();
+    c.moveTo(side * 1.85, 0.85);
+    c.quadraticCurveTo(side * 2.05, 1.5, side * 1.95, 2.3);
+    c.stroke();
+  }
+  c.restore();
+
+  // Ermine trim following the neckline.
+  for (const side of [-1, 1]) {
+    const p0: Pt = { x: 0, y: 0.3 };
+    const p1: Pt = { x: side * 1.3, y: 0.06 };
+    const p2: Pt = { x: side * 2.78, y: 1.38 };
+    c.save();
+    c.strokeStyle = '#FBF4E6';
+    c.lineWidth = 0.36;
+    c.lineCap = 'round';
+    c.shadowColor = 'rgba(20,6,4,0.38)';
+    c.shadowBlur = 10 * s;
+    c.shadowOffsetY = 3 * s;
+    c.beginPath();
+    c.moveTo(p0.x, p0.y);
+    c.quadraticCurveTo(p1.x, p1.y, p2.x, p2.y);
+    c.stroke();
+    c.shadowColor = 'transparent';
+    c.shadowBlur = 0;
+    c.shadowOffsetY = 0;
+    // Fur edge highlight.
+    c.strokeStyle = 'rgba(255,255,255,0.7)';
+    c.lineWidth = 0.06;
+    c.beginPath();
+    c.moveTo(p0.x, p0.y - 0.1);
+    c.quadraticCurveTo(p1.x, p1.y - 0.1, p2.x, p2.y - 0.1);
+    c.stroke();
+    // Ermine tail spots.
+    c.fillStyle = '#1B1412';
+    for (const u of [0.2, 0.42, 0.64, 0.86]) {
+      const q = quadPt(p0, p1, p2, u);
+      const q2 = quadPt(p0, p1, p2, u + 0.02);
+      const ang = Math.atan2(q2.y - q.y, q2.x - q.x);
+      c.save();
+      c.translate(q.x + Math.sin(ang) * 0.03, q.y - 0.02);
+      c.rotate(ang + Math.PI / 2);
+      c.beginPath();
+      c.ellipse(0, 0, 0.055, 0.032, 0, 0, TAU);
+      c.fill();
+      c.restore();
+    }
+    c.restore();
+  }
+
+  // Jewelled gold brooch at the throat.
+  c.save();
+  const brooch = c.createRadialGradient(-0.05, 0.32, 0.01, 0, 0.38, 0.2);
+  brooch.addColorStop(0, '#FFF6C8');
+  brooch.addColorStop(0.45, '#F0BE52');
+  brooch.addColorStop(1, '#8A5A14');
+  c.fillStyle = brooch;
+  c.beginPath();
+  c.arc(0, 0.38, 0.19, 0, TAU);
+  c.fill();
+  c.strokeStyle = '#2D1708';
+  c.lineWidth = 0.03;
+  c.stroke();
+  const ruby = c.createRadialGradient(-0.025, 0.35, 0.005, 0, 0.38, 0.1);
+  ruby.addColorStop(0, '#FF9AA6');
+  ruby.addColorStop(0.4, '#D6273E');
+  ruby.addColorStop(1, '#5C0A18');
+  c.fillStyle = ruby;
+  c.beginPath();
+  c.arc(0, 0.38, 0.1, 0, TAU);
+  c.fill();
+  c.strokeStyle = 'rgba(45,23,8,0.7)';
+  c.lineWidth = 0.018;
+  c.stroke();
+  c.restore();
+
+  // Gentle breathing shimmer.
+  const glint = 0.5 + 0.5 * Math.sin(t * 2.2);
+  sparkle(c, -0.08, 0.33, 0.07, `rgba(255,246,222,${0.5 + glint * 0.45})`, t * 0.4);
+  c.restore();
+}
+
 const royalMess: FilterDef = {
   id: 'royal-mess',
   name: 'Royal Mess',
   category: 'wild',
   categoryLabel: 'Wild',
-  description: 'A baroque wig, a hefty crown, and a museum-worthy frame.',
+  description: 'A baroque wig, a hefty crown, a velvet-and-ermine cape and a museum frame.',
   tags: ['baroque', 'crown', 'dramatic'],
   swatch: { bg: '#5B2B2E', accent: '#F2C65A', ink: '#2B160D' },
   grade: { brightness: 1.0, contrast: 1.15, saturate: 1.06, sepia: 0.22, hueRotate: -4 },
-  glow: { blur: 18, alpha: 0.13 },
+  needsBase: true,
   draw(ctx, scene) {
     const { W, H, t, amount: a, scale: s, face } = scene;
     ctx.save();
     ctx.globalAlpha = a;
 
+    // Oily halation, like varnish catching gallery light.
+    bloom(ctx, scene, 30, 0.26 * a, '#ffd28a', 'screen');
+
+    // Slow golden spotlight fanning from above.
+    sunRays(ctx, W * 0.5, -H * 0.14, {
+      count: 7,
+      len: Math.max(W, H) * 1.25,
+      rgb: '255,206,120',
+      alpha: 0.2 * a,
+      phase: 0.15 + Math.sin(t * 0.22) * 0.06,
+      duty: 0.34,
+      seed: 31,
+    });
+
     // Oil-painting light.
-    lightWash(ctx, W, H, W * 0.5, H * 0.26, W * 0.62, '255,206,118', 0.24, 'screen');
+    lightWash(ctx, W, H, W * 0.5, H * 0.26, W * 0.64, '255,206,118', 0.26 * a, 'screen');
     linearWash(
       ctx,
       W,
@@ -797,12 +1131,24 @@ const royalMess: FilterDef = {
       0.4,
       1,
       [
-        [0, 'rgba(255,208,128,0.38)'],
+        [0, 'rgba(255,208,128,0.36)'],
         [0.55, 'rgba(124,65,24,0.24)'],
-        [1, 'rgba(24,10,4,0.56)'],
+        [1, 'rgba(24,10,4,0.54)'],
       ],
       'soft-light',
+      a,
     );
+
+    // Candlelight bokeh in the background.
+    bokeh(ctx, W, H, t, s, {
+      count: 13,
+      seed: 19,
+      colors: ['255,206,120', '255,174,96', '255,232,170'],
+      alpha: 0.34 * a,
+      minR: 12,
+      maxR: 54,
+      drift: 12,
+    });
 
     if (face) {
       // Rosy painterly cheeks.
@@ -822,42 +1168,61 @@ const royalMess: FilterDef = {
       ctx.save();
       ctx.globalAlpha = a * 0.98;
       inFace(ctx, scene, (c) => {
-        // Powdered wig in three fluffy tiers per side.
+        // Velvet cape with ermine trim, over the shoulders.
+        drawRoyalCollar(c, s, t);
+
+        // Powdered wig: stacked rolls of sculpted curls on each side.
+        const rows: Array<[number, number, number, number]> = [
+          [1.34, -0.26, 0.96, 0.54],
+          [1.44, 0.3, 0.98, 0.58],
+          [1.38, 0.86, 0.9, 0.54],
+          [1.18, 1.36, 0.76, 0.48],
+        ];
         for (const side of [-1, 1] as const) {
-          const tiers: Array<[number, number, number]> = [
-            [1.44, -0.12, 0.46],
-            [1.4, 0.48, 0.49],
-            [1.24, 1.08, 0.43],
-            [1.06, 1.52, 0.3],
-          ];
-          tiers.forEach(([tx, ty, sc], i) => {
-            const breathe = Math.sin(t * 1.1 + i * 0.9 + side) * 0.012;
+          rows.forEach(([tx, ty, rw, rh], i) => {
+            const breathe = Math.sin(t * 1.05 + i * 0.85 + side * 0.6) * 0.012;
             c.save();
-            c.translate(side * tx, ty + breathe);
-            c.scale(side * sc, sc);
-            const wig = c.createLinearGradient(0, -0.6, 0, 0.45);
-            wig.addColorStop(0, '#FCF7EC');
-            wig.addColorStop(0.55, '#EFE5D2');
-            wig.addColorStop(1, '#C9B99C');
-            puffyCloud(c, wig, 'rgba(39,21,8,0.36)');
-            // Sculpted curls.
-            c.strokeStyle = 'rgba(112,92,66,0.55)';
-            c.lineWidth = 0.055;
-            c.lineCap = 'round';
-            c.beginPath();
-            c.arc(-0.42, 0.02, 0.24, -0.4, 2.1);
-            c.stroke();
-            c.beginPath();
-            c.arc(0.16, -0.02, 0.27, 0.5, 3.0);
-            c.stroke();
-            c.beginPath();
-            c.arc(0.56, 0.1, 0.2, 1.1, 3.7);
-            c.stroke();
-            c.strokeStyle = 'rgba(255,255,255,0.65)';
+            c.translate(side * tx + side * Math.sin(t * 0.7 + i + side) * 0.008, ty + breathe);
+            c.rotate(side * (-0.05 + (i % 2) * 0.05));
+            // Roll body.
+            const roll = c.createLinearGradient(0, -rh / 2, 0, rh / 2);
+            roll.addColorStop(0, '#FFFDF7');
+            roll.addColorStop(0.5, '#F2E9D7');
+            roll.addColorStop(1, '#C9B695');
+            rr(c, -rw / 2, -rh / 2, rw, rh, rh / 2);
+            c.fillStyle = roll;
+            c.shadowColor = 'rgba(34,18,6,0.42)';
+            c.shadowBlur = 14 * s;
+            c.shadowOffsetY = 5 * s;
+            c.fill();
+            c.shadowColor = 'transparent';
+            c.shadowBlur = 0;
+            c.shadowOffsetY = 0;
+            c.strokeStyle = 'rgba(78,56,32,0.55)';
             c.lineWidth = 0.04;
-            c.beginPath();
-            c.arc(-0.24, -0.18, 0.26, 3.55, 4.65);
             c.stroke();
+            // Sculpted spiral curls along the roll.
+            const n = 3;
+            const first = -rw / 2 + rh / 2 - 0.03;
+            const last = rw / 2 - rh / 2 + 0.03;
+            for (let k = 0; k < n; k++) {
+              const cx = first + ((last - first) * k) / (n - 1);
+              const r = rh * 0.3;
+              c.lineCap = 'round';
+              c.strokeStyle = 'rgba(108,80,50,0.62)';
+              c.lineWidth = 0.044;
+              c.beginPath();
+              c.arc(cx, 0.01, r, Math.PI * 0.12, Math.PI * 1.52);
+              c.stroke();
+              c.beginPath();
+              c.arc(cx + r * 0.12, r * 0.08, r * 0.5, Math.PI * 1.05, Math.PI * 2.3);
+              c.stroke();
+              c.strokeStyle = 'rgba(255,255,255,0.8)';
+              c.lineWidth = 0.036;
+              c.beginPath();
+              c.arc(cx, -0.02, r * 0.82, Math.PI * 1.14, Math.PI * 1.5);
+              c.stroke();
+            }
             c.restore();
           });
         }
@@ -907,6 +1272,7 @@ const royalMess: FilterDef = {
         c.fill();
         c.shadowColor = 'transparent';
         c.shadowBlur = 0;
+        c.shadowOffsetY = 0;
         c.strokeStyle = '#3B2208';
         c.lineWidth = 0.055;
         c.lineJoin = 'round';
@@ -984,7 +1350,7 @@ const royalMess: FilterDef = {
     }
 
     // Floating gold dust.
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 14; i++) {
       const pulse = 0.25 + 0.75 * Math.abs(Math.sin(t * 0.9 + i * 1.6));
       const x = W * (0.08 + randAt(15.2, i) * 0.84);
       const y = H * (0.12 + randAt(6.4, i) * 0.76) + Math.sin(t * 0.5 + i) * 12 * s;
@@ -997,13 +1363,19 @@ const royalMess: FilterDef = {
     }
 
     drawVignette(ctx, W, H, '20,10,4', 0.72, 0.35, 1);
-    drawGrain(ctx, W, H, t, 0.33);
+    drawGrain(ctx, W, H, t, 0.31 * a);
 
     drawBaroqueFrame(ctx, W, H, s);
 
-    // Museum plaque.
+    // Museum plaque with a dark scrim so it reads over the cape.
     ctx.save();
     ctx.globalAlpha = a * 0.96;
+    const scrim = ctx.createLinearGradient(0, H - 104 * s, 0, H - 20 * s);
+    scrim.addColorStop(0, 'rgba(12,6,3,0)');
+    scrim.addColorStop(0.55, 'rgba(12,6,3,0.72)');
+    scrim.addColorStop(1, 'rgba(12,6,3,0.86)');
+    ctx.fillStyle = scrim;
+    ctx.fillRect(0, H - 104 * s, W, 84 * s);
     setFont(ctx, 400, 38 * s, SERIF, 7 * s);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';

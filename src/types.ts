@@ -46,6 +46,11 @@ export interface RenderScene {
   /** Pixels per design unit (design space is 1280px wide). */
   scale: number;
   face: FacePose | null;
+  /**
+   * The graded frame before any filter overlays, as a canvas at W×H.
+   * Only available when the filter opts in with `needsBase`.
+   */
+  base: HTMLCanvasElement | null;
 }
 
 export interface FilterDef {
@@ -65,6 +70,8 @@ export interface FilterDef {
     blur: number;
     alpha: number;
   };
+  /** Copy the graded frame into `scene.base` so the filter can sample or distort it. */
+  needsBase?: boolean;
   draw: (ctx: CanvasRenderingContext2D, scene: RenderScene) => void;
 }
 
