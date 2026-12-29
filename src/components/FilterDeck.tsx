@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import type { Category, FilterDef } from '../types';
 import type { CategoryFilter } from '../hooks/useStudio';
 import { DEMO_H, DEMO_W, getDemoSource } from '../lib/demo';
@@ -40,6 +40,8 @@ interface FilterDeckProps {
   category: CategoryFilter;
   fontsReady: number;
   reducedMotion: boolean;
+  amount: number;
+  onAmountChange: (value: number) => void;
   onSelectFilter: (id: string) => void;
   onSelectCategory: (id: CategoryFilter) => void;
 }
@@ -52,6 +54,8 @@ export function FilterDeck({
   category,
   fontsReady,
   reducedMotion,
+  amount,
+  onAmountChange,
   onSelectFilter,
   onSelectCategory,
 }: FilterDeckProps) {
@@ -105,29 +109,50 @@ export function FilterDeck({
             );
           })}
         </div>
-        <div className="deck-arrows">
-          <button
-            type="button"
-            className="round-btn"
-            aria-label="Scroll filters left"
-            onClick={(event) => {
-              if (event.detail > 0) event.currentTarget.blur();
-              scrollBy(-1);
-            }}
-          >
-            <ChevronLeftIcon size={15} />
-          </button>
-          <button
-            type="button"
-            className="round-btn"
-            aria-label="Scroll filters right"
-            onClick={(event) => {
-              if (event.detail > 0) event.currentTarget.blur();
-              scrollBy(1);
-            }}
-          >
-            <ChevronRightIcon size={15} />
-          </button>
+        <div className="deck-tools">
+          <div className="intensity">
+            <label htmlFor="intensity" className="mono-label">
+              Intensity
+            </label>
+            <input
+              id="intensity"
+              className="range"
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={amount}
+              onChange={(event) => onAmountChange(Number(event.target.value))}
+              style={{ '--fill': `${amount}%` } as CSSProperties}
+            />
+            <output htmlFor="intensity" className="intensity-value">
+              {amount}%
+            </output>
+          </div>
+          <div className="deck-arrows">
+            <button
+              type="button"
+              className="round-btn"
+              aria-label="Scroll filters left"
+              onClick={(event) => {
+                if (event.detail > 0) event.currentTarget.blur();
+                scrollBy(-1);
+              }}
+            >
+              <ChevronLeftIcon size={15} />
+            </button>
+            <button
+              type="button"
+              className="round-btn"
+              aria-label="Scroll filters right"
+              onClick={(event) => {
+                if (event.detail > 0) event.currentTarget.blur();
+                scrollBy(1);
+              }}
+            >
+              <ChevronRightIcon size={15} />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -149,7 +174,6 @@ export function FilterDeck({
             >
               <Thumb filter={item} index={globalIndex} fontsReady={fontsReady} />
               <span className="filter-card-meta">
-                <span className="filter-card-num">{String(globalIndex + 1).padStart(2, '0')}</span>
                 <span className="filter-card-name">{item.name}</span>
               </span>
             </button>

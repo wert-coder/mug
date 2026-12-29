@@ -8,6 +8,7 @@ import {
   LockIcon,
   MirrorIcon,
   RefreshIcon,
+  ShuffleIcon,
   VolumeIcon,
   VolumeOffIcon,
 } from './icons';
@@ -42,6 +43,8 @@ interface StageProps {
   onSelectDevice: (id: string) => void;
   onToggleMirror: () => void;
   onToggleSound: () => void;
+  onSnap: () => void;
+  onShuffle: () => void;
 }
 
 export function Stage({
@@ -74,13 +77,14 @@ export function Stage({
   onSelectDevice,
   onToggleMirror,
   onToggleSound,
+  onSnap,
+  onShuffle,
 }: StageProps) {
   const isOn = camera === 'on';
   const hasError = camera === 'denied' || camera === 'error';
   const errorOverlay = hasError && errorDismissed === false;
   const requesting = camera === 'requesting';
   const waiting = requesting || switching;
-  const showDemoCard = !isOn && !errorOverlay && !requesting;
   const faceLocked = isOn && !switching && trackerStatus === 'ready' && faceFound;
 
   let chipTone: 'live' | 'amber' | 'demo' = 'demo';
@@ -119,32 +123,37 @@ export function Stage({
     ? (deviceId as string)
     : devices[0]?.deviceId ?? '';
 
-  return (
-    <>
-    <section className="stage-card" aria-label="Camera preview">
-      <div className="stage-strip">
-        <div className="strip-status">
-          <span className={`status-chip status-chip--${chipTone}`}>
-            <span className="status-dot" aria-hidden="true" />
-            {chipLabel}
-          </span>
-          <span className="strip-text" role="status" aria-live="polite" aria-atomic="true">
-            {statusText}
-          </span>
-        </div>
-        <div className="strip-right">
-          <span className="strip-look" aria-label={`Look ${filterNumber} of ${totalFilters}`}>
-            LOOK {String(filterNumber).padStart(2, '0')}/{String(totalFilters).padStart(2, '0')}
-          </span>
-          <span className="strip-cat">{filter.categoryLabel}</span>
-        </div>
-        {demoDueAt !== null && (
-          <div className="demo-progress" key={demoDueAt} aria-hidden="true">
-            <i style={{ animationDuration: `${Math.max(120, demoDueMs)}ms` } as CSSProperties} />
-          </div>
-        )}
-      </div>
+  const primaryAction = isOn ? (
+    <div className="snap-actions">
+      <button
+        type="button"
+        className="btn btn-primary btn-xl btn-block"
+        onClick={(event) => {
+          if (event.detail > 0) event.currentTarget.blur();
+          onSnap();
+        }}
+      >
+        <CameraIcon size={18} />
+        Snap a photo
+        {!compact && <kbd className="btn-kbd">Space</kbd>}
+      </button>
+    </div>
+  ) : (
+    <div className="demo-actions">
+      <button
+        type="button"
+        className="btn btn-primary btn-xl btn-block"
+        onClick={onEnableCamera}
+        disabled={requesting}
+      >
+        {requesting ? <span className="spinner" aria-hidden="true" /> : <CameraIcon size={18} />}
+        {requesting ? 'Waking the camera…' : hasError ? 'Try camera again' : 'Turn on camera'}
+      </button>
+    </div>
+  );
 
+  return (
+    <section className="stage-card" aria-label="Camera preview">
       <div className={`viewport${compact ? ' viewport--tall' : ''}`}>
         <canvas
           ref={canvasRef}
@@ -173,66 +182,86 @@ export function Stage({
             <span>{switching ? 'Switching camera…' : 'Waiting for camera permission…'}</span>
           </div>
         )}
+      </div>
 
-        {errorOverlay && (
-          <div className="stage-error" role="alert">
-            <div className="error-card">
-              <p className="error-eyebrow">CAMERA OFFLINE</p>
-              <h2>{camera === 'denied' ? 'The camera is blocked.' : 'No camera in reach.'}</h2>
-              <p className="error-copy">{cameraMessage || 'Give it another go, or keep browsing the demo looks.'}</p>
-              <div className="error-actions">
-                <button type="button" className="btn btn-primary" onClick={onEnableCamera} autoFocus>
-                  <RefreshIcon size={17} />
-                  Try again
-                </button>
-                <button type="button" className="btn btn-ghost" onClick={onDismissError}>
-                  Browse demo looks
-                </button>
-              </div>
-              <p className="error-fine">
-                <LockIcon size={13} />
-                Your camera stays off unless you ask.
-              </p>
-            </div>
+      <div className="stage-strip">
+        <div className="strip-status">
+          <span className={`status-chip status-chip--${chipTone}`}>
+            <span className="status-dot" aria-hidden="true" />
+            {chipLabel}
+          </span>
+          <span className="strip-text" role="status" aria-live="polite" aria-atomic="true">
+            {statusText}
+          </span>
+        </div>
+        <div className="strip-right">
+          <span key={filter.id} className="now-name">
+            {filter.name}
+          </span>
+          <span className="strip-look" aria-label={`Look ${filterNumber} of ${totalFilters}`}>
+            LOOK {String(filterNumber).padStart(2, '0')}/{String(totalFilters).padStart(2, '0')}
+          </span>
+          <span className="strip-cat">{filter.categoryLabel}</span>
+        </div>
+        {demoDueAt !== null && (
+          <div className="demo-progress" key={demoDueAt} aria-hidden="true">
+            <i style={{ animationDuration: `${Math.max(120, demoDueMs)}ms` } as CSSProperties} />
           </div>
         )}
       </div>
 
-      <div className="stage-console">
+      <div className="stage-console" inert={errorOverlay}>
         <div className="console-left">
-          {isOn ? (
+          {isOn && (
             <>
               {faceLocked && <span className="track-ok" title="Face locked" aria-hidden="true" />}
               <button
                 type="button"
-                className="btn btn-soft btn-sm"
+                className="btn btn-soft btn-sm console-stop"
                 onClick={onDisableCamera}
+                aria-label="Stop camera"
                 title="Stop the camera and go back to the demo"
               >
                 <CameraOffIcon size={16} />
-                Stop camera
+                <span className="console-label">Stop camera</span>
               </button>
             </>
-          ) : (
-            devices.length > 1 && (
-              <label className="device-pick">
-                <span className="sr-only">Camera device</span>
-                <select
-                  value={selectedDevice}
-                  onChange={(event) => onSelectDevice(event.target.value)}
-                  disabled={switching || requesting}
-                >
-                  {devices.map((device, index) => (
-                    <option key={device.deviceId || `camera-${index}`} value={device.deviceId}>
-                      {device.label || `Camera ${index + 1}`}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDownIcon size={14} />
-              </label>
-            )
           )}
+          {!isOn && devices.length > 1 && (
+            <label className="device-pick">
+              <span className="sr-only">Camera device</span>
+              <select
+                value={selectedDevice}
+                onChange={(event) => onSelectDevice(event.target.value)}
+                disabled={switching || requesting}
+              >
+                {devices.map((device, index) => (
+                  <option key={device.deviceId || `camera-${index}`} value={device.deviceId}>
+                    {device.label || `Camera ${index + 1}`}
+                  </option>
+                ))}
+              </select>
+              <ChevronDownIcon size={14} />
+            </label>
+          )}
+          <button
+            type="button"
+            className="console-toggle shuffle-btn"
+            aria-keyshortcuts="R"
+            aria-label="Shuffle a look"
+            title="Shuffle a look (R)"
+            onClick={(event) => {
+              if (event.detail > 0) event.currentTarget.blur();
+              onShuffle();
+            }}
+          >
+            <ShuffleIcon size={16} />
+            <span className="console-toggle-label">Shuffle</span>
+            {!compact && <kbd className="console-kbd">R</kbd>}
+          </button>
         </div>
+
+        <div className="console-center panel-actions">{primaryAction}</div>
 
         <div className="console-right">
           <button
@@ -240,6 +269,7 @@ export function Stage({
             className={`console-toggle${mirror ? ' is-on' : ''}`}
             aria-pressed={mirror}
             aria-keyshortcuts="M"
+            aria-label="Mirror"
             onClick={(event) => {
               if (event.detail > 0) event.currentTarget.blur();
               onToggleMirror();
@@ -253,6 +283,7 @@ export function Stage({
             type="button"
             className={`console-toggle${soundOn ? ' is-on' : ''}`}
             aria-pressed={soundOn}
+            aria-label="Sound"
             onClick={(event) => {
               if (event.detail > 0) event.currentTarget.blur();
               onToggleSound();
@@ -264,28 +295,29 @@ export function Stage({
           </button>
         </div>
       </div>
-    </section>
 
-    {compact && showDemoCard && (
-      <div className="mobile-cta">
-        <p className="mobile-eyebrow">DEMO REEL — NO CAMERA NEEDED</p>
-        <h2 className="mobile-title">
-          Your face, <em>thirteen ways.</em>
-        </h2>
-        <p className="mobile-copy">
-          A camera studio that runs entirely in this tab. Let the demo reel play, or turn on your camera to try
-          the looks live.
-        </p>
-        <button type="button" className="btn btn-primary btn-block mobile-cta-btn" onClick={onEnableCamera}>
-          {hasError ? <RefreshIcon size={18} /> : <CameraIcon size={18} />}
-          {hasError ? 'Try camera again' : 'Turn on camera'}
-        </button>
-        <p className="mobile-note">
-          <LockIcon size={13} />
-          Nothing leaves this device
-        </p>
-      </div>
-    )}
-    </>
+      {errorOverlay && (
+        <div className="stage-error" role="alert">
+          <div className="error-card">
+            <p className="error-eyebrow">CAMERA OFFLINE</p>
+            <h2>{camera === 'denied' ? 'The camera is blocked.' : 'No camera in reach.'}</h2>
+            <p className="error-copy">{cameraMessage || 'Give it another go, or keep browsing the demo looks.'}</p>
+            <div className="error-actions">
+              <button type="button" className="btn btn-primary" onClick={onEnableCamera} autoFocus>
+                <RefreshIcon size={17} />
+                Try again
+              </button>
+              <button type="button" className="btn btn-ghost" onClick={onDismissError}>
+                Browse demo looks
+              </button>
+            </div>
+            <p className="error-fine">
+              <LockIcon size={13} />
+              Your camera stays off unless you ask.
+            </p>
+          </div>
+        </div>
+      )}
+      </section>
   );
 }

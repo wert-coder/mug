@@ -15,12 +15,7 @@ function looksVisible(el: HTMLElement | null): el is HTMLElement {
 }
 
 function focusFallback() {
-  const candidates = [
-    '.panel-actions .btn-primary',
-    '.mobile-cta .btn-primary',
-    '.roll-shot',
-    '.topbar-help',
-  ];
+  const candidates = ['.panel-actions .btn-primary', '.roll-shot', '.topbar-help'];
   for (const selector of candidates) {
     const el = document.querySelector<HTMLElement>(selector);
     if (looksVisible(el)) {

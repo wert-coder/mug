@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ControlPanel } from './components/ControlPanel';
 import { FilterDeck } from './components/FilterDeck';
 import { InfoModal } from './components/InfoModal';
 import { PhotoModal } from './components/PhotoModal';
@@ -142,13 +141,9 @@ export default function App() {
       const el = document.querySelector<HTMLElement>('.panel-actions .btn-primary:not([disabled])');
       el?.focus({ preventScroll: true });
     } else if (prev === 'on' && camera === 'off') {
-      const candidates = ['.panel-actions .btn-primary', '.mobile-cta .btn-primary'];
-      for (const selector of candidates) {
-        const el = document.querySelector<HTMLElement>(selector);
-        if (el && el.getClientRects().length > 0 && !(el as HTMLButtonElement).disabled) {
-          el.focus({ preventScroll: true });
-          break;
-        }
+      const el = document.querySelector<HTMLElement>('.panel-actions .btn-primary');
+      if (el && el.getClientRects().length > 0 && !(el as HTMLButtonElement).disabled) {
+        el.focus({ preventScroll: true });
       }
     }
   }, [camera]);
@@ -195,77 +190,62 @@ export default function App() {
 
       <div id="app-root" className="app-root">
         <div className="shell">
-          <TopBar onOpenInfo={() => setInfoOpen(true)} />
+          <TopBar
+            shots={studio.shots}
+            onOpenShot={studio.openShot}
+            onOpenInfo={() => setInfoOpen(true)}
+          />
 
-          <main className="layout">
-            <div className="left-col">
-              <Stage
-                canvasRef={canvasRef}
-                videoRef={videoRef}
-                width={width}
-                height={height}
-                compact={compact}
-                filter={studio.filter}
-                filterNumber={studio.filterIndex + 1}
-                totalFilters={FILTERS.length}
-                visibleCount={studio.visibleFilters.length}
-                reducedMotion={reducedMotion}
-                camera={studio.camera}
-                cameraMessage={studio.cameraMessage}
-                errorDismissed={studio.errorDismissed}
-                switching={studio.switching}
-                trackerStatus={studio.trackerStatus}
-                faceFound={studio.faceFound}
-                devices={studio.devices}
-                deviceId={studio.deviceId}
-                mirror={studio.mirror}
-                soundOn={studio.soundOn}
-                flashKey={studio.flashKey}
-                demoDueAt={studio.demoDueAt}
-                demoDueMs={studio.demoDueMs}
-                onEnableCamera={() => {
-                  void studio.enableCamera();
-                }}
-                onDisableCamera={studio.disableCamera}
-                onDismissError={studio.dismissError}
-                onSelectDevice={studio.selectDevice}
-                onToggleMirror={studio.toggleMirror}
-                onToggleSound={studio.toggleSound}
-              />
+          <main className="studio">
+            <Stage
+              canvasRef={canvasRef}
+              videoRef={videoRef}
+              width={width}
+              height={height}
+              compact={compact}
+              filter={studio.filter}
+              filterNumber={studio.filterIndex + 1}
+              totalFilters={FILTERS.length}
+              visibleCount={studio.visibleFilters.length}
+              reducedMotion={reducedMotion}
+              camera={studio.camera}
+              cameraMessage={studio.cameraMessage}
+              errorDismissed={studio.errorDismissed}
+              switching={studio.switching}
+              trackerStatus={studio.trackerStatus}
+              faceFound={studio.faceFound}
+              devices={studio.devices}
+              deviceId={studio.deviceId}
+              mirror={studio.mirror}
+              soundOn={studio.soundOn}
+              flashKey={studio.flashKey}
+              demoDueAt={studio.demoDueAt}
+              demoDueMs={studio.demoDueMs}
+              onEnableCamera={() => {
+                void studio.enableCamera();
+              }}
+              onDisableCamera={studio.disableCamera}
+              onDismissError={studio.dismissError}
+              onSelectDevice={studio.selectDevice}
+              onToggleMirror={studio.toggleMirror}
+              onToggleSound={studio.toggleSound}
+              onSnap={studio.snap}
+              onShuffle={studio.shuffle}
+            />
 
-              <FilterDeck
-                filters={FILTERS}
-                visible={studio.visibleFilters}
-                categories={CATEGORIES}
-                activeId={studio.filter.id}
-                category={studio.category}
-                fontsReady={fontsReady}
-                reducedMotion={reducedMotion}
-                onSelectFilter={studio.selectFilter}
-                onSelectCategory={studio.setCategory}
-              />
-            </div>
-
-            <aside className="right-col" aria-label="Studio controls">
-              <ControlPanel
-                compact={compact}
-                filter={studio.filter}
-                filterIndex={studio.filterIndex}
-                totalFilters={FILTERS.length}
-                amount={studio.amount}
-                onAmountChange={studio.changeAmount}
-                camera={studio.camera}
-                errorDismissed={studio.errorDismissed}
-                shots={studio.shots}
-                onEnableCamera={() => {
-                  void studio.enableCamera();
-                }}
-                onSnap={studio.snap}
-                onShuffle={studio.shuffle}
-                onOpenShot={studio.openShot}
-                onOpenInfo={() => setInfoOpen(true)}
-              />
-            </aside>
+            <FilterDeck
+              filters={FILTERS}
+              visible={studio.visibleFilters}
+              categories={CATEGORIES}
+              activeId={studio.filter.id}
+              category={studio.category}
+              fontsReady={fontsReady}
+              reducedMotion={reducedMotion}
+              amount={studio.amount}
+              onAmountChange={studio.changeAmount}
+              onSelectFilter={studio.selectFilter}
+              onSelectCategory={studio.setCategory}
+            />
           </main>
         </div>
       </div>

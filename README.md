@@ -8,9 +8,10 @@ MUG is a small photographic studio that lives in a browser tab: a dark-room inte
 
 - **13 hand-built looks** across six moods — Clean (1), Dreamy (2), Retro (3), Wild (3), Cute (2) and Cool (2). Each one is a real frame-level effect (pro-mist bloom, sun rays, 35mm film gate, riso misprint, VHS re-slicing, arcade scanlines) rather than a colour wash with stickers on top.
 - **Live face tracking** with MediaPipe Face Landmarker (WASM + vendored model) for halos, crowns, aviators, berets, cat ears, bear ears and visors that sit on your face.
+- **Camera-first stage** — the viewfinder fills most of the page, with the primary “Turn on camera” / “Snap a photo” action, Shuffle, Stop camera, Mirror and Sound overlaid directly on the frame. Roll thumbnails sit in the top bar; intensity and the 13-look filter deck sit right below the stage.
 - **Demo reel** that plays the looks on an illustrated studio portrait before you ever turn on a camera. A thin progress rail shows the next advance; it pauses while you browse, while a dialog is open, or in a single-look category, and stops entirely under reduced motion.
 - **Photo roll** — snap filtered frames, review them in a lightbox, download the keepers and delete the rest. Snaps live in memory for the tab session.
-- **Deliberate controls** — intensity slider, mirror for demo and live frames, category tabs, shuffle, keyboard shortcuts, focus-trapped dialogs and persisted preferences in `localStorage`.
+- **Deliberate controls** — intensity slider, mirror for demo and live frames, category tabs, shuffle, keyboard shortcuts, focus-trapped dialogs and persisted preferences in `localStorage`. Privacy notes, the full look guide and shortcuts live in the **About** dialog (`?`).
 - **Night Studio design** — warm charcoal surfaces, one safelight accent, editorial serif look names, technical mono labels and a single static grain layer. Motion is short and camera-like: a 180 ms dissolve between looks, a 150 ms shutter flash, a print settling into the roll.
 
 ## Getting started
@@ -39,7 +40,7 @@ npm run deploy     # build + publish dist/ to Cloudflare Workers
 | `←` / `→` | Previous / next look in the active category |
 | `M` | Mirror the feed |
 | `R` | Shuffle a look |
-| `?` | Open the "How it works" dialog |
+| `?` | Open the About dialog |
 | `Esc` | Close dialogs |
 
 Shortcuts ignore key repeat and step aside for modals and text fields. `M`, `R` and `?` still work while the intensity slider has focus; `←` / `→` stay reserved for the slider there.
@@ -71,7 +72,7 @@ public/
   mediapipe/            # vendored WASM runtime + face landmarker model
 src/
   App.tsx               # layout, modals, keyboard shortcuts, focus handoff
-  components/           # TopBar, Stage, FilterDeck, ControlPanel, modals, icons
+  components/           # TopBar (roll + About), Stage, FilterDeck, InfoModal (About), PhotoModal, icons
   hooks/useStudio.ts    # camera lifecycle, render loop, auto-advance, snapshots
   hooks/useMediaQuery.ts
   hooks/useDialog.ts    # modal focus trap, inert root, focus restore

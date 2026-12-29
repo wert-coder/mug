@@ -52,7 +52,7 @@ Full remake briefs are in §6. The demo source is rebuilt in §7.
 
 ```
 --bg:        #11100E   warm charcoal room (never blue-black)
---bg-2:      #161412   stage frame, inspector panel
+--bg-2:      #161412   stage frame, modals
 --surface:   #1C1916   inputs, tiles, toast
 --surface-2: #24201C   hover surface
 --line:      rgba(241,235,223,.10)
@@ -79,36 +79,37 @@ No gradients on chrome, no colored category dots, no decorative blobs. The filte
 | Interface | **Bricolage Grotesque** 500–650 | Body copy, buttons, status text, captions. No uppercase labels, no 700+ except the wordmark. |
 | Technical | **DM Mono** 400–500, uppercase, tracking .12–.18em, 9.5–11px | Eyebrows, counters (`02/13`), kbd hints, tags, timestamps, OSD. Never for sentences. |
 
-Scale (desktop → mobile): display look name 42 → 34px / 0.98; modal H2 34 → 28px; demo headline 36 → 30px; body 13.5 → 13px / 1.55; UI labels 12.5px; buttons 14px; mono labels 10px; mono micro 9.5px.
+Scale (desktop → mobile): overlay look name 20 → 16px / 1.0; modal H2 34 → 28px; body 13.5 → 13px / 1.55; UI labels 12.5px; buttons 14px; mono labels 10px; mono micro 9.5px.
 
 ### 2.3 Geometry & surfaces
 
-- Radii: `2px` tag/kbd · `4px` buttons/inputs/tiles · `5px` thumbnails · `6px` small surfaces · `10px` stage & inspector · `12px` modals. **No pill shapes.**
+- Radii: `2px` tag/kbd · `4px` buttons/inputs/tiles/thumbnails · `5px` small surfaces · `6px` brand mark · `10px` stage · `12px` modals. **No pill shapes.**
 - Borders: 1px hairlines everywhere; active/selected = paper or signal keyline (never both outline + offset shadow).
 - Elevation: flat surfaces separated by hairlines and luminance steps. Only modals cast a shadow (`0 24px 80px rgba(0,0,0,.55)`).
-- Spacing: 4 / 8 / 12 / 16 / 20 / 24 / 32. Shell max-width **1320px** (inner 1280px with 20px side padding), so the desktop app fits 1440×900 without scrolling.
+- Spacing: 4 / 8 / 12 / 16 / 20 / 24 / 32. Shell max-width **1400px** (inner 1360px with 20px side padding). The studio column (top bar + stage + deck) is capped at `min(100%, calc((100dvh - 236px) * 16 / 9))`, so the 16:9 viewfinder and the 13-card deck fit the viewport height without page scroll at 1440×900 and smaller laptops; extra vertical space splits evenly above the top bar and below the deck.
 - Focus: `outline: 2px solid var(--paper); outline-offset: 2px` (signal on signal-filled elements); never removed.
 - Selection: signal background, signal-ink text.
 
 ### 2.4 Layout
 
-**Desktop (≥1080px).** Top bar 56px with hairline bottom. Main grid `minmax(0,1fr) 320px`, gap 20px.
-Left column: stage unit → filter deck. Right column: inspector panel.
-Stage unit = one framed object: 38px top rail (status + look counter), viewport 16:9, 42px console rail (camera stop/device left; mirror/sound right). Deck: category tabs row + 88px-wide contact-sheet cards (4:5 thumb, number + name beneath).
-**Tablet (761–1079px).** Single column: stage, deck, inspector. Inspector sections max-width none; roll grid flows. Top bar unchanged.
-**Mobile (≤760px).** 4:5 viewport. Order: stage → `.mobile-cta` (demo only: headline, copy, primary CTA, note) → deck (horizontal swipe, arrows hidden) → inspector (now playing, intensity, shuffle/snap, roll, privacy). Top bar 52px: mark + wordmark + How-it-works button; badge and sub-brand hidden. Exactly one primary camera CTA on screen at any time.
+**Desktop (≥761px).** One centered studio column: top bar → stage unit → filter deck. Camera first — there is no sidebar, no demo headline and no inline privacy copy.
+- Top bar 46px, hairline bottom: brand left; roll (label + count + newest-first thumbnail strip) and the About button right.
+- Stage unit: one framed 16:9 object whose chrome is overlaid on the image — a top strip (status chip + status text left; active look name + `LOOK 02/13` + category right) and a bottom console (Stop camera / device pick / Shuffle left; primary CTA center; Mirror / Sound right), each on a gradient scrim so controls stay legible over any look.
+- Deck: category tabs left; inline intensity slider + deck arrows right; one row of 78px-wide contact-sheet cards (4:5 thumb + name). At 1440×900 the studio column is ~1180px wide, so all 13 cards fit with no deck scroll and the whole page is one viewport tall.
+- Extra vertical space is split above the top bar and below the deck via auto margins (safe: they collapse to 0 when content is taller than the viewport).
+
+**Mobile (≤760px).** 4:5 viewport. Order: top bar 48px (mark + wordmark; roll thumbnails; About, kbd hidden) → stage (strip keeps chip, status text and look name; hides look counter/category) → overlaid console (icon-only Stop, Shuffle, Mirror, Sound; centered primary CTA “Turn on camera” / “Snap a photo”) → deck (tabs row, full-width intensity row, horizontally swiped cards, arrows hidden). No intro, CTA block or privacy copy on the main screen. At 390×844 the whole page fits one screen without vertical scroll.
 
 ### 2.5 Voice
 
 Dry, confident, concise. Studio attendant, not mascot. No exclamation marks, no “vibe”, “cozy”, “cute” in chrome copy (the look descriptions can be wry). Sentence case for everything except mono technical labels.
 
-- Demo headline: “Your face, *thirteen ways.*”
-- Demo copy: “A camera studio that runs entirely in this tab. Let the demo reel play, or turn on your camera to try the looks live.”
-- Badge: `ON-DEVICE · 0 UPLOADS`
-- Hints: live “Snaps land in your roll.” / demo “The demo reel advances on its own.”
-- Roll empty: “No shots yet.” + “Hit Space or Snap a photo.” / “Turn on the camera to start your roll.”
+- About title: “A small studio in your *tab.*” (opened by `About` / `?`).
+- About lead: “MUG is a camera studio that runs entirely in this browser tab. Turn on the camera and shoot with thirteen looks, or let the demo reel play first. The camera feed, the face tracking and every photo you snap stay on your device — there is no server behind the curtain.”
+- About privacy points: “Nothing is uploaded.” / “Your roll lives in memory.” / “You’re in charge.”
+- Roll: mono `ROLL` + `empty` / `1 shot` / `2 shots` in the top bar.
 - Toasts: “Shuffled: Cloud Nine”, “Snapped — added to your roll.”, “Download started.”, “Shot deleted.”
-- Privacy line: “Photos live in this tab only.” + “How it works”.
+- Error card: eyebrow `CAMERA OFFLINE`, serif “The camera is blocked.” / “No camera in reach.”, buttons “Try again” / “Browse demo looks”, fine print “Your camera stays off unless you ask.”
 
 ### 2.6 Iconography
 
@@ -145,68 +146,73 @@ Canvas motion uses seconds (`scene.t`) with seamless periods (integer multiples 
 
 ### 4.1 Top bar (`.topbar`)
 
-- 56px desktop / 52px mobile; hairline bottom; margin-bottom 18px. Left: brand (mark 26px, wordmark 30px serif, hairline divider, mono sub-brand). Right: `.topbar-badge` mono `ON-DEVICE · 0 UPLOADS` with 5px `--ok` dot (static); `.topbar-help` button: hairline border, 30px tall, radius 4, help icon + “How it works” + `?` kbd, hover `--surface-2`, opens InfoModal.
-- Mobile: badge and sub-brand hidden; help button keeps text.
+- 46px desktop / 48px mobile; hairline bottom; shares the studio column width and sits directly above the stage (6px margin desktop, 8px mobile). Left: `.brand` link to `#top` (mark 26px, wordmark 30px serif, hairline divider, mono `FACE FILTER STUDIO` sub-brand; mark 24px + wordmark 26px + no sub-brand on mobile).
+- Right `.topbar-right`: the roll and `.topbar-help`.
+  - **Roll** `.roll`: mono `ROLL` label + `.roll-count` (`empty` / `1 shot` / `2 shots`, text content lowercase). When shots exist, `.roll-grid` renders 30px square `.roll-shot` tiles newest-first (`.roll-new` is a 5px signal dot on the newest tile; newest tile gets a signal border and `print-in`), capped at 152px and horizontally scrollable; 28px tiles capped at 98px on mobile; 32px on coarse pointers. Clicking a tile opens PhotoModal. No empty-state card.
+  - **About** `.topbar-help`: `.pill-btn` hairline button (30px tall, radius 4), help icon + “About” + `?` kbd (kbd hidden on mobile; 34px tall mobile), hover `--surface-2`, opens the About dialog. Pointer clicks blur so Space keeps its global meaning.
 
 ### 4.2 Stage unit (`.stage-card`)
 
-Framed panel (`--bg-2`, 1px `--line`, radius 10px, overflow hidden). **No demo card ever covers the canvas.**
+Framed panel (`#0A0908`, 1px `--line`, radius 10px, overflow hidden, position relative) holding only the viewfinder and its overlaid chrome. **No demo card or intro copy ever covers the canvas**; the strip and console are translucent overlays on gradient scrims, not separate rails.
 
-**Top rail (38px, padding 0 14px, hairline bottom).**
+**Viewport.** Canvas fills the card width; 16:9 desktop/tablet, 4:5 compact. Overlays, in order: `.vf-corners` (live only; four 16px L-brackets, 1px `rgba(241,235,223,.72)`, inset 14px, fade in 220ms), `.stage-flash` (snap; 150ms opacity 0→.9→0, `#F4EFE5`), `.stage-waiting` (requesting/switching: centered dark glass chip, radius 6, hairline, 14px bordered spinner with signal top arc, mono status). The console stays visible while waiting with its primary button disabled (“Waking the camera…”).
 
-- `.status-chip` (mono 9.5px uppercase, 1px border, radius 2, padding 3px 7px) with 5px `.status-dot` + label:
-  - demo: border `--line-2`, text `--paper-2`, dot `--paper-3`, label `DEMO REEL`
+**Top strip (`.stage-strip`, absolute top, z 30, padding 10px 14px 26px, dark gradient scrim fading to transparent).**
+- Left `.strip-status`: `.status-chip` (mono 9.5px uppercase, translucent dark glass `rgba(12,11,9,.58)` + blur 8px, 1px border, radius 2, padding 5px 7px) with 5px `.status-dot` + label:
+  - demo: border `--line-2`, text `--paper`, dot `--paper-3`, label `DEMO REEL`
   - requesting/offline: `--amber` border/text, label `HOLD ON` / `OFFLINE`
   - live: signal border, `--paper` text, signal dot with 1.8s opacity pulse (reduced motion: static), label `LIVE`
-- `.strip-text` (12px `--paper-2`): see state matrix.
-- Right: `.strip-look` mono 10px `--paper-3` text exactly `LOOK 02/13`; `.strip-cat` mono 10px `--paper-4` (category, margin-left 10px).
-- `.demo-progress`: absolute 2px hairline at the bottom edge of the rail, only when auto-advance is armed; inner bar `background: var(--signal)` fills linearly over the remaining cycle time (`demoDueAt`). Hidden when paused, live, or reduced motion.
+- `.strip-text` (12px, paper at 88%, ellipsis, soft text shadow): see state matrix; `role=status aria-live=polite`.
+- Right `.strip-right`: `.now-name` serif 20px / 1.0 `--paper` (re-keyed on `filter.id` with a 6px rise-in), `.strip-look` mono 9.5px `rgba(paper,.64)` text exactly `LOOK 02/13`, `.strip-cat` mono 9.5px category.
+- `.demo-progress`: absolute 2px hairline at the very top edge of the card, only when auto-advance is armed; inner bar `background: var(--signal)` fills linearly over the remaining cycle time (`demoDueAt`). Hidden when paused, live, or reduced motion.
 
-**Viewport.** Canvas fills width; 16:9 desktop/tablet, 4:5 compact. Overlays, in order: `.vf-corners` (live only; four 16px L-brackets, 1px `rgba(241,235,223,.72)`, inset 14px, fade in 220ms), `.stage-flash` (snap; 150ms opacity 0→.9→0, `#F4EFE5`), `.stage-waiting` (requesting/switching: centered surface chip, radius 6, hairline, 14px bordered spinner with signal top arc, mono status), `.stage-error` (scrim + centered `.error-card` 400px max: mono signal eyebrow `CAMERA OFFLINE`, serif h2, body copy, primary “Try again” + ghost “Browse demo looks”, fine print with lock; entrance 200ms `--ease-out` opacity + 6px rise).
+**Console (`.stage-console`, absolute bottom, z 20, grid `minmax(0,1fr) auto minmax(0,1fr)`, padding 34px 12px 10px, bottom-up gradient scrim).**
+- Left `.console-left`: live → `.track-ok` 5px ok dot when the face is locked + `.btn-soft.btn-sm.console-stop` “Stop camera” (icon-only on mobile, `aria-label="Stop camera"`); off → `.device-pick` select only when >1 camera (hidden ≤760px). Then the shuffle `.console-toggle.shuffle-btn` (shuffle icon, “Shuffle”, `R` kbd; title “Shuffle a look (R)”, `aria-keyshortcuts="R"`).
+- Center `.console-center.panel-actions`: `.snap-actions` (live) primary “Snap a photo” + `Space` kbd, or `.demo-actions` primary “Turn on camera” / “Try camera again” / disabled “Waking the camera…” + spinner. Signal fill, `--signal-ink`, 44px tall, min-width 198px desktop, auto width on mobile.
+- Right `.console-right`: `.console-toggle` buttons “Mirror” (`M`) and “Sound” — `aria-pressed`; on = `--paper` text with signal icon; glass surface `rgba(17,16,14,.55)` + 1px `rgba(241,235,223,.16)` + blur 10px, 32px tall; hover brightens. `.console-kbd` renders the `R` hint on desktop.
+- Over-image glass rules: console buttons and `.btn-soft` use translucent dark fills with ≥1px paper hairline borders; `.device-pick select` uses the same glass treatment. Mobile swaps text labels for 36–38px icon buttons; the centered primary CTA stays inside the console.
 
-**Console rail (42px, padding 0 14px, hairline top).** Left `.console-left`: live → `.btn-soft.btn-sm` “Stop camera” (surface, hairline, 30px); off → device `<select>` only when >1 camera. Right `.console-right`: `.console-toggle` buttons “Mirror” (`M`) and “Sound” — transparent, 30px, radius 4, 12px `--paper-3`; on = `--paper` text with signal icon; off = muted; hover `--surface-2`; `aria-pressed`.
+**Error overlay (`.stage-error`, direct child of `.stage-card`, absolute inset 0, z 25 — above the console, below the strip).** Scrim `rgba(10,9,8,.92)` + blur 6px with centered `.error-card` (400px max, 1px `--line-2`, radius 10, `--bg-2`): mono signal eyebrow `CAMERA OFFLINE`, serif h2, body copy, primary “Try again” (`autoFocus`) + ghost “Browse demo looks”, fine print with lock; entrance 200ms `--ease-out` opacity + 6px rise. Because the strip (z 30) stays above it, the `OFFLINE` chip, status text and look name remain readable; the console is set `inert` while the overlay is open so only one “Try again” is reachable.
 
 **State matrix**
 
 | State | Chip | Strip text | Extra |
 | --- | --- | --- | --- |
-| Camera off (demo) | `DEMO REEL` | `Auto-playing looks` | progress hairline while armed; buttons: Mirror, Sound |
-| Requesting permission | `HOLD ON` | `Waiting for camera permission…` | waiting overlay |
-| Live, tracker loading/idle | `LIVE` | `Starting face tracking…` | corners, Stop camera |
+| Camera off (demo) | `DEMO REEL` | `Auto-playing looks` | progress hairline while armed; console: Shuffle, “Turn on camera”, Mirror, Sound |
+| Requesting permission | `HOLD ON` | `Waiting for camera permission…` | waiting overlay; primary disabled “Waking the camera…” |
+| Live, tracker loading/idle | `LIVE` | `Starting face tracking…` | corners, Stop camera, Shuffle |
 | Live, tracking ready, face found | `LIVE` | `Face locked` | corners; ok-dot micro state in console |
 | Live, tracking ready, no face | `LIVE` | `Find your face in frame` | corners |
 | Live, tracker error | `LIVE` | `Filters on · face tracking off` | corners |
 | Switching camera | `LIVE` | `Switching camera…` | waiting overlay “Switching camera…” |
-| Denied / error (overlay) | `OFFLINE` | `Camera blocked` / `Camera unavailable` | error card |
+| Denied / error (overlay) | `OFFLINE` | `Camera blocked` / `Camera unavailable` | error card over viewport + console |
 | Error dismissed | `DEMO REEL` | `Browsing in demo mode` | auto-advance resumes |
 
-### 4.3 Inspector panel (`.panel-card`)
+### 4.3 Controls outside the stage
 
-Panel `--bg-2`, hairline, radius 10px, padding 18px 18px 16px, flex column.
+There is no inspector sidebar. Everything the main screen needs besides the image lives either overlaid on the stage or in the deck:
 
-1. **Demo intro** `.demo-intro` — desktop only, only when camera off (or error dismissed): mono eyebrow `DEMO REEL — NO CAMERA NEEDED`; serif h1 36px “Your face, *thirteen ways.*” (italic `--signal` or `--paper-2`? italic in `--signal`); body 13px `--paper-2`; hairline bottom (16px margins).
-2. **Now playing** `.now-playing`: row `.now-head` — mono `NOW PLAYING` left; right mono `02/13` + `· DREAMY` (`--paper-3`); `.now-name` serif 42px (desktop) / 34px (mobile), `key={filter.id}` rise-in; `.now-desc` 13.5px `--paper-2`; `.tag-list` mono 9.5px uppercase `--paper-3` joined by `·`.
-3. **Intensity** `.intensity`: row label mono `INTENSITY` + output mono `100%`; range input custom (2px track, `--signal` fill, 14px paper thumb with 2px `--bg` ring, hover scale 1.1 only); `.intensity-scale` mono 9px `--paper-4` “SUBTLE” / “FULL STRENGTH”.
-4. **Actions** `.panel-actions`: primary (signal fill, `--signal-ink`, 46px, radius 4, icon + label + `.btn-kbd`): off → “Turn on camera” (mobile: hidden, `.mobile-cta` owns it); live → “Snap a photo” + `Space`. Secondary outline 42px “Shuffle a look” + `R`. `.panel-hint` 11.5px `--paper-3`.
-5. Hairline divider.
-6. **Roll** `.roll`: head mono `YOUR ROLL` + `.roll-count` (`EMPTY` / `1 SHOT` / `3 SHOTS` — keep lowercase text content `1 shot` / `2 shots` case-insensitively compatible by rendering “1 shot”). Empty `.roll-empty`: 92px dashed (`--line-2`) radius 6, centered: mono `EMPTY` + 12px “Snaps land here — download the keepers.” (live) / “Turn on the camera to start your roll.” (demo). Grid `.roll-grid`: `repeat(auto-fill, minmax(76px,1fr))`, gap 8, square 1:1 tiles, object-fit cover, radius 4, hairline border; `.roll-new` mono 8px signal tag on newest; hover border `--paper-3`; open modal on click.
-7. **Privacy** `.privacy-note`: hairline top, 14px lock icon, 11.5px `--paper-3` “Photos live in this tab only.” + `.link-btn` “How it works” (hover `--paper`).
+- **Look name / count / category**: `.now-name`, `.strip-look`, `.strip-cat` in the stage strip.
+- **Intensity**: compact inline `.intensity` in `.deck-head`: mono `Intensity` label, 108px `.range` input (2px track, `--signal` fill, 14px paper thumb with 2px `--bg` ring, hover/active scale 1.1 only), mono `.intensity-value` (`100%`). On mobile it takes its own row under the tabs and the slider flexes to fill the width.
+- **Primary action**: `.panel-actions` inside the stage console (see 4.2). Exactly one camera/shutter primary button on screen at any time.
+- **Shuffle**: `.console-toggle.shuffle-btn` on the console left (icon-only 36px button on mobile).
+- **Roll**: in the top bar (see 4.1). Newest-first 30px tiles, capped width with horizontal scroll, `.roll-new` dot + signal border on the newest; opens PhotoModal.
+- **Privacy, the 13-look guide, keyboard shortcuts, credits**: live in the About dialog (4.6).
 
 ### 4.4 Filter deck (`.deck`)
 
-- `.deck-head` flex, hairline bottom, margin-top 16px. Tabs `.deck-tab`: mono 10px uppercase tracking .12em `--paper-3`, padding 6px 0 9px, count 9px `--paper-4`; active `--paper` + 2px signal bottom bar; hover `--paper-2`; no pills, no dots. Scrollable horizontally on mobile; fade mask at edges not needed.
-- `.deck-arrows`: 26px square hairline buttons (hidden ≤760px). `.round-btn` retained.
-- `.deck-row`: flex, gap 10px, padding 12px 2px 6px, overflow-x auto, snap x proximity, 4px thin scrollbar. Category change remounts row (key = category) with 180ms opacity + 4px rise (`--ease-out`).
-- `.filter-card`: width 88px; no background/border/padding; `.filter-thumb` canvas 88×110, radius 5, 1px `--line`, opacity .72, saturate .85; hover opacity .92 + border `--line-2`; active opacity 1, border `--signal`, `box-shadow: 0 0 0 1px var(--signal)`. Below: `.filter-card-meta` flex justify-between 6px margin — `.filter-card-num` mono 9px `--paper-4` (active `--signal`), `.filter-card-name` 11.5px `--paper-3` truncate (active `--paper`). No check badge, no gradient shade, no overlay title.
-- Active card scrolls into view (`inline: nearest`) when changed by keyboard or auto-advance.
+- `.deck-head`: flex between, hairline bottom, gap 14px. Left `.deck-tabs` (scrollable, gap 16px desktop / 12px mobile): `.deck-tab` mono 10px uppercase tracking .12em `--paper-3`, padding 6px 0 8px, count 9px; active `--paper` + 2px signal bottom bar; hover `--paper-2`; no pills, no dots. Right `.deck-tools`: inline `.intensity` + `.deck-arrows` (26px hairline square `.round-btn`s, hidden ≤780px).
+- `.deck-row`: flex, gap 8px, padding 9px 2px 4px, overflow-x auto, snap x proximity, 4px thin scrollbar, `justify-content: space-between` on desktop so the 13 cards fan edge to edge when they fit (left-aligned flow + scroll on mobile and when a category has 1–2 cards). Category change remounts row (key = category) with 180ms opacity + 4px rise (`--ease-out`).
+- `.filter-card`: width 78px desktop / 76px mobile; no background/border/padding; `.filter-thumb` canvas 4:5 (`aspect-ratio: 4/5`, width 100%), radius 4, 1px `--line`, opacity .72, saturate .85; hover opacity .92 + border `--line-2`; active opacity 1, border `--signal`, `box-shadow: 0 0 0 1px var(--signal)`. Below: `.filter-card-meta` single line — `.filter-card-name` 11px `--paper-3` truncate (active `--paper`); no number, no check badge, no gradient shade, no overlay title.
+- Active card scrolls into view when changed by keyboard, click, or auto-advance.
 
 ### 4.5 Photo modal (`.photo-modal`)
 
 Overlay `rgba(8,7,6,.80)` + `backdrop-filter: blur(8px)` fade 180ms. Dialog: `--bg-2`, 1px `--line-2`, radius 12px, width min(900px, 92vw), overflow hidden; open anim opacity 0→1 + translateY(8px)+scale(.985)→none 240ms `--ease-out`. `.photo-frame`: background `#0A0908`, padding 14px, image max-height 66vh, radius 4, centered. `.photo-meta` footer hairline top, padding 14px 18px, flex between: left `.photo-info` mono eyebrow `FROM YOUR ROLL`, serif name 26px, `.photo-sub` mono 10px `--paper-3` (`Mar 12, 6:42 PM · 1280 × 720`); right `.photo-actions`: Delete = ghost text button trash icon `--paper-3` hover `--danger`; Download = primary signal 38px with download icon. `.modal-close`: 30px square hairline, top-right 10px, hover `--surface-2` (no rotation). Focus trap + restore.
 
-### 4.6 Info modal (`.info-modal`)
+### 4.6 About dialog (`.info-modal`)
 
-Same overlay. Dialog width min(620px, 92vw), padding 26px 26px 20px, max-height 88vh overflow auto. Header: brand mark + mono eyebrow `THE FINE PRINT`, serif h2 34px “Your face stays *yours.*” (italic `--signal`? italic `--paper-2`). `.info-lead` 14px `--paper-2`. `.info-points`: three rows separated by hairlines — `.info-num` mono signal 10px (`01`), sans 14px `--paper` heading, 13px `--paper-2` body. No colored cards. `.info-shortcuts` hairline top: mono heading `KEYBOARD SHORTCUTS`, rows in 2 columns (kbd chips left, description right), hairline separators: `Space` Snap / start camera · `←` `→` Change look · `M` Mirror · `R` Shuffle · `?` This panel · `Esc` Close dialogs. `.info-fine` 11.5px `--paper-3` credits. `.info-footer` flex between: lock badge mono `ON-DEVICE, ALWAYS` + primary “Back to the studio”.
+Same overlay. Dialog width min(760px, 94vw), max-height 92vh, flex column; `.info-scroll` is the scroll container (`min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding 26px 26px 20px`), so the `.modal-close` button stays fixed at the top-right. Header `.info-head`: brand mark + mono eyebrow `ABOUT MUG`, serif h2 34px “A small studio in your *tab.*” (italic `--signal`). `.info-lead` 14px `--paper-2`. `.info-points`: three hairline rows — `.info-num` mono signal 10px (`01`–`03`), 14px `--paper` heading, 13px `--paper-2` body (Nothing is uploaded / Your roll lives in memory / You’re in charge). `.look-guide`: heading `THE LOOKS` + count `13 looks · 6 moods`; `<ol>` list of all 13 looks in two columns (one on mobile) with signal mono number, serif name 20px + mono category, description, and mono tag line. `.info-shortcuts`: hairline top, mono `KEYBOARD SHORTCUTS`, 6 rows in a two-column grid (kbd chips left, description right): `Space` Snap / start camera · `←` `→` Change look · `M` Mirror the feed · `R` Shuffle a look · `?` This panel · `Esc` Close dialogs. `.info-fine` 11.5px `--paper-3` credits. `.info-footer` flex between: lock badge mono `ON-DEVICE, ALWAYS` + primary “Back to the studio”.
 
 ### 4.7 Toast (`.toast`)
 
@@ -214,10 +220,12 @@ Fixed bottom-center (24px desktop, 18px mobile + safe-area), z above modals: `--
 
 ### 4.8 Mobile (≤760px)
 
-- Top bar 52px, shell padding 0 14px 28px. Stage 4:5 canvas; rails as desktop (console toggles compact: hide text labels? keep labels, they fit).
-- `.mobile-cta` (only when camera off & demo visible): padding 18px 2px 4px: mono eyebrow `DEMO REEL — NO CAMERA NEEDED`; serif h1 32px “Your face, *thirteen ways.*”; 13px copy; primary block button 48px “Turn on camera” (or “Try camera again” after error); `.mobile-note` 11.5px `--paper-3` lock + “Nothing leaves this device”.
-- Deck, then `.panel-card` (no demo intro; hidden primary camera button while off), roll grid flows 4-up, privacy line.
-- `.mobile-cta` replaces the old `.demo-card`; the `p`/`h1` copy is the only onboarding text on mobile.
+- Top bar 48px, shell padding 0 12px 16px. Brand mark 24px + wordmark 26px, no sub-brand/divider. Right: roll thumbnail strip (28px tiles, max-width 98px, labels hidden) + About button (34px, no `?` kbd).
+- Stage: 4:5 canvas. `.stage-strip` padding 8px 10px 22px; hides `.strip-look` and `.strip-cat`, keeps chip, `.strip-text` (11.5px) and `.now-name` (16px). `.stage-console` is a 3-column grid `minmax(0,1fr) auto minmax(0,1fr)` with padding 28px 7px 7px: left = optional ok-dot + 38px icon-only Stop camera, 38px icon-only Shuffle (`.device-pick` hidden); center = primary CTA (42px tall, auto width, 13px; centered exactly on the canvas via equal side columns; icon + `Space` kbd hidden ≤359px); right = 38px icon-only Mirror and Sound. Text labels stay in the DOM (visually hidden via CSS) so accessible names are unchanged. `.track-ok` tightens margin.
+- Deck: `.deck-head` wraps (`flex-wrap`), tabs occupy a full-width row with a bottom hairline, `.deck-tools` takes the next row with the full-width intensity slider; no arrows. `.deck-row` is a left-aligned horizontal swipe with 76px cards.
+- Sizing: with the 236px chrome constant, the 4:5 canvas + deck (~720px total content) fit inside a 390×844 viewport without vertical scroll; 320×700 also fits without horizontal overflow.
+- Dialogs: overlay padding 12px; About scrolls inside `.info-scroll` with the close button fixed and the looks list single-column; photo image max-height 58vh with stacked meta.
+- `.demo-intro`, `.mobile-cta`, the inspector panel and the privacy note no longer exist at any width; the primary camera/shutter CTA lives in the stage console at every breakpoint.
 
 ---
 
@@ -232,13 +240,13 @@ Fixed bottom-center (24px desktop, 18px mobile + safe-area), z above modals: `--
 | 5 | Intensity drag | Track fill + readout update live; zero animation on canvas. Thumb scales 1.1 on hover/active. | 120ms | same |
 | 6 | Mirror / Sound toggle | Icon/text colour 140ms; no slide, no bounce. | `--dur-2` | instant |
 | 7 | Start camera | Button label → “Waking the camera…” + spinner; waiting overlay fades in 160ms; on live: overlay out 160ms, corners fade in 220ms, chip swaps to `LIVE` with pulsing dot, console swaps to Stop camera. | opacity only | no pulse, no fade |
-| 8 | Tracker wake / face lock | Rail strip text updates; the status dot next to text switches `--paper-3` → `--ok` when `Face locked` (140ms colour); no reticle animation on canvas. | colour only | same |
-| 9 | Snap | 150ms shutter flash over canvas; button presses 1px; when blob resolves (~100ms), new tile enters roll: opacity 0→1, translateY(-8px) rotate(-1.2deg) → settle at 0,0 over 320ms `--ease-out`; older tiles shift without animation; count updates; toast confirms. | flash 150ms; tile 320ms | flash opacity .35 for 80ms; tile fades 120ms |
+| 8 | Tracker wake / face lock | Strip text updates; the ok-dot in the console switches on when `Face locked` (140ms colour); no reticle animation on canvas. | colour only | same |
+| 9 | Snap | 150ms shutter flash over canvas; button presses 1px; when blob resolves (~100ms), new tile enters the top-bar roll: opacity 0→1, translateY(-8px) rotate(-1.2deg) → settle at 0,0 over 320ms `--ease-out`; older tiles shift without animation; count updates; toast confirms. | flash 150ms; tile 320ms | flash opacity .35 for 80ms; tile fades 120ms |
 | 10 | Roll tile hover/focus | Border colour `--line` → `--paper-3` 140ms; no lift, no rotate. | `--dur-2` | same |
 | 11 | Photo modal open/close | Overlay fade 180ms + blur; dialog 240ms rise 8px / scale .985→1. Close unmounts immediately; focus returns to invoking tile. | `--ease-out` | opacity 100ms, no transform |
 | 12 | Delete shot | Tile removed from layout immediately; modal closes; toast “Shot deleted.” | instant | same |
 | 13 | Download | Toast “Download started.”; no other motion. | toast only | same |
-| 14 | Info modal | Same overlay/dialog entrance as #11. | | |
+| 14 | About modal | Same overlay/dialog entrance as #11. | | |
 | 15 | Error / waiting overlay | Card fades + rises 6px 200ms. | `--ease-out` | opacity only |
 | 16 | Toast | In: opacity + `translateY(6px)` 180ms; out: opacity 140ms. | | opacity only |
 | 17 | Button press | `transform: translateY(1px)`; background darkens 4%. No shadow tricks. | `--dur-1` | no transform |
@@ -298,7 +306,7 @@ File ownership to keep parallel work conflict-free:
 | Wild looks | `src/lib/filters/wild.ts` | filter agent C |
 | Cute looks | `src/lib/filters/cute.ts` | filter agent D |
 | Cool looks | `src/lib/filters/cool.ts` | filter agent E |
-| Shell markup + icons + copy | `src/components/*.tsx` (TopBar, Stage, ControlPanel, FilterDeck, InfoModal, PhotoModal, icons) | lead / UI agent |
+| Shell markup + icons + copy | `src/components/*.tsx` (TopBar, Stage, FilterDeck, InfoModal, PhotoModal, icons) | lead / UI agent |
 | Visual system + all screen CSS | `src/styles.css` | CSS agent after markup |
 
 Order: plan (done) → demo + 5 filter files + markup in parallel → CSS against the real markup → integrate motion hooks → verify → commit/push.

@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { useDialog } from '../hooks/useDialog';
+import { FILTERS } from '../lib/filters';
 import { CloseIcon, LockIcon, MugMark } from './icons';
 
 export function InfoModal({ onClose }: { onClose: () => void }) {
@@ -16,7 +17,7 @@ export function InfoModal({ onClose }: { onClose: () => void }) {
       }}
     >
       <div ref={dialogRef} className="info-modal" role="dialog" aria-modal="true" aria-labelledby="info-title">
-        <button ref={closeRef} type="button" className="modal-close" onClick={onClose} aria-label="Close info">
+        <button ref={closeRef} type="button" className="modal-close" onClick={onClose} aria-label="Close about">
           <CloseIcon size={16} />
         </button>
 
@@ -26,16 +27,17 @@ export function InfoModal({ onClose }: { onClose: () => void }) {
               <MugMark size={17} />
             </span>
             <div>
-              <p className="mono-eyebrow">THE FINE PRINT</p>
+              <p className="mono-eyebrow">ABOUT MUG</p>
               <h2 id="info-title">
-                Your face stays <em>yours.</em>
+                A small studio in your <em>tab.</em>
               </h2>
             </div>
           </div>
 
           <p className="info-lead">
-            MUG is a small camera studio that runs entirely in this browser tab. The camera feed, the face
-            tracking and every photo you snap stay on your device — there is no server behind the curtain.
+            MUG is a camera studio that runs entirely in this browser tab. Turn on the camera and shoot with
+            thirteen looks, or let the demo reel play first. The camera feed, the face tracking and every photo
+            you snap stay on your device — there is no server behind the curtain.
           </p>
 
           <div className="info-points">
@@ -69,6 +71,30 @@ export function InfoModal({ onClose }: { onClose: () => void }) {
               </div>
             </article>
           </div>
+
+          <section className="look-guide" aria-labelledby="look-guide-title">
+            <div className="look-guide-head">
+              <h3 id="look-guide-title" className="mono-eyebrow">
+                THE LOOKS
+              </h3>
+              <span className="look-guide-count">13 looks · 6 moods</span>
+            </div>
+            <ol className="look-guide-list">
+              {FILTERS.map((filter, index) => (
+                <li key={filter.id} className="look-guide-item">
+                  <span className="look-guide-num">{String(index + 1).padStart(2, '0')}</span>
+                  <div className="look-guide-body">
+                    <h4 className="look-guide-name">
+                      {filter.name}
+                      <span className="look-guide-cat">{filter.categoryLabel}</span>
+                    </h4>
+                    <p>{filter.description}</p>
+                    <p className="look-guide-tags">{filter.tags.map((tag) => tag.replace(/\s+/g, ' ')).join(' · ')}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
 
           <div className="info-shortcuts">
             <h3 className="mono-eyebrow">KEYBOARD SHORTCUTS</h3>
