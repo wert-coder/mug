@@ -1,8 +1,16 @@
-# MUG — Design Rework Plan: “Night Studio”
+# MUG — Design Rework Plan: “Night Studio” → “Soft Studio”
 
 Planning artifact written before implementation, on branch `feat/design-rework`.
 It audits the current build, sets one design direction, specifies every screen
 and every animation, and briefs the remake of the 13 looks.
+
+> **Update — Soft Studio (branch `feat/soft-share`).** The original “Night
+> Studio” direction below is kept as the record of the first rework. A later
+> soft UI pass replaced the hard-edged night-room styling with **Soft Studio**:
+> the same room, one lamp warmer. See §2.7 for the current tokens, geometry and
+> voice, §4.9 for the delete confirmation, §4.10 for Postcard Studio sharing
+> and §5 rows 19–24 for the new motion. Where the older sections conflict with
+> §2.7, §2.7 wins.
 
 ---
 
@@ -115,6 +123,46 @@ Dry, confident, concise. Studio attendant, not mascot. No exclamation marks, no 
 
 Single 20px grid, 1.5px stroke, round caps/joins, no filled decorative glyphs. Redraw all icons to this rule. Brand mark: 26px signal square (`radius 6px`) with paper mug glyph, next to “MUG” in Instrument Serif 30px and a hairline divider + mono “FACE FILTER STUDIO”. No rotation, no shadow, no hover wiggle.
 
+### 2.7 Soft Studio — current visual direction
+
+**Premise.** Same studio, lights dimmed warmer. The matte-black darkroom becomes a warm dusk-plum room lit by three low lamps — peach, lavender and blush — with a soft coral signal. Hard 1px keylines and 4px corners give way to pill-forward controls, generous radii, frosted glass and layered, feathered shadows. Typography, spacing and the one-viewport layout are unchanged so the existing chrome stays cohesive; only the surfaces, light and geometry soften.
+
+**Color tokens (`src/styles.css`).**
+
+```
+--bg:        #171214   warm plum room (gradient: #1C1519 → #171214 → #141012)
+--bg-2:      #1E181B   panels, modal bodies
+--surface:   #251E21   tiles, inputs, toast
+--surface-2: #2F262A   hover surface
+--surface-3: #3A2F34   pressed / raised surface
+--paper:     #FAF2EA   primary text
+--paper-2:   #D8C9C0   secondary text
+--paper-3:   #AF9D95   muted labels
+--paper-4:   #7C6C66   faint meta
+--signal:    #FF8763   soft coral accent (primary CTA, active states, live dot)
+--signal-2:  #FFA085   hover
+--signal-ink:#2A110A   text/icons on signal
+--ok:        #BFE6B4   face-lock dot
+--amber:     #FFD59E   requesting / offline
+--lavender:  #CBB9F2   cool ambient / secondary highlights
+--danger:    #FFA59C   delete affordance (blush, never alarm red)
+--danger-2:  #FF8F84   destructive solid button
+--focus:     #FFD3C2   focus ring on dark surfaces
+```
+
+Ambient light: three large fixed radial washes on `body` (peach top-left, lavender top-right, blush bottom), a faint linear vertical gradient, and the static 3% grain layer. No animated background.
+
+**Geometry & surfaces.**
+
+- Radii scale: `--r-xs 8px` chips/kbd · `--r-sm 12px` thumbnails · `--r-md 16px` tiles/inputs · `--r-lg 18px` panels · `--r-xl 24px` cards · `--r-2xl 28px` dialogs/confirm · `--r-pill 999px` every button, tab pill, toggle and status chip. **Pill-forward**: all `.btn` variants, `.pill-btn`, `.deck-tab`, `.console-toggle`, `.photo-nav` and `.modal-close` are round-ended.
+- Elevation: layered soft shadows (`--shadow-sm/md/lg/xl`) plus an inset top highlight (`--hi`) on raised surfaces; primary buttons add a coral glow (`--glow-signal`) and an inset white top edge. No hard offset shadows.
+- Glass: frosted fills `--glass` / `--glass-2` with `backdrop-filter: blur()` on the stage strip, console controls, photo nav and overlays.
+- Focus ring: `2px solid var(--focus)` with offset; primary/danger-solid buttons keep a dark inner ring so the ring reads on coral.
+- The one-viewport contract is unchanged: `.studio` width stays `min(100%, calc((100dvh - 244px) * 16 / 9))`, top bar + 16:9 stage + 13-card deck still fit 1440×900 without scroll, and mobile 390×844 has no horizontal overflow.
+- Buttons: `.btn-primary` (coral gradient), `.btn-soft` (translucent glass with hairline), `.btn-ghost` (text), `.btn-danger` (ghost blush — cancel-ready delete trigger), `.btn-danger-solid` (only inside the delete confirmation).
+
+**Voice.** Same dry studio attendant, a touch gentler. Confirmation copy asks rather than warns: “Delete this photo?” — “The Static FM shot will be removed from your roll for good. This can’t be undone.” The Postcard Studio is allowed one wink (“Send it out.”, “Surprise me”, passport titles from *Blank passport, big plans* to *Postmaster general*), while export labels stay literal.
+
 ---
 
 ## 3. Motion principles & tokens
@@ -211,7 +259,7 @@ The deck is a framed "contact sheet" panel that echoes the stage card: `--bg-2` 
 
 ### 4.5 Photo modal (`.photo-modal`)
 
-Overlay `rgba(8,7,6,.80)` + `backdrop-filter: blur(8px)` fade 180ms. Dialog: `--bg-2`, 1px `--line-2`, radius 12px, width min(900px, 92vw), overflow hidden; open anim opacity 0→1 + translateY(8px)+scale(.985)→none 240ms `--ease-out`. `.photo-frame`: relative wrapper, background `#0A0908`, padding 14px, image max-height 66vh, radius 4, centered; the image is keyed by shot id so a 180ms opacity fade plays when browsing (none under reduced motion). When the roll holds 2+ photos, two 36px glass `.photo-nav` buttons (`photo-nav--prev` / `photo-nav--next`, ChevronLeft/Right icons, 1px paper-22% border, radius 4, blur 10px, vertically centered 24px from the frame edges) overlay the image; `aria-label` “Previous photo” / “Next photo”, `title` shows the `←` / `→` shortcut. Both wrap around, so they are never disabled; a single-photo roll renders no nav. `.photo-meta` footer hairline top, padding 14px 18px, flex between: left `.photo-info` mono eyebrow `FROM YOUR ROLL` with a `.photo-count` `n / N` segment separated by a 1px `--line-2` rule (only when multiple), serif name 26px, `.photo-sub` mono 10px `--paper-3` (`Mar 12, 6:42 PM · 1280 × 720`); right `.photo-actions`: Delete = ghost text button trash icon `--paper-3` hover `--danger`; Download = primary signal 38px with download icon (downloads the photo currently shown). `.photo-foot`: always-present shortcut cue row (hairline top, 9px mono uppercase `--paper-3`, flex between) — left `←` `→` “Browse roll” when multiple (or “One photo in the roll”), right `Esc` “Close”; the `.kbd` chips are 19px min. A visually hidden `role=status aria-live=polite` line announces `Photo n of N: <look>` on every step. `.modal-close`: 30px square hairline, top-right 10px, hover `--surface-2` (no rotation). Deleting the shown photo keeps the viewer open on the next available photo in roll order (falling back to the previous one when deleting the oldest); deleting the last remaining photo closes the viewer. Focus trap + restore; `ArrowLeft` / `ArrowRight` step the roll while the dialog is open and never change the stage look.
+Overlay `rgba(8,7,6,.80)` + `backdrop-filter: blur(8px)` fade 180ms. Dialog: `--bg-2`, 1px `--line-2`, radius 12px, width min(900px, 92vw), overflow hidden; open anim opacity 0→1 + translateY(8px)+scale(.985)→none 240ms `--ease-out`. `.photo-frame`: relative wrapper, background `#0A0908`, padding 14px, image max-height 66vh, radius 4, centered; the image is keyed by shot id so a 180ms opacity fade plays when browsing (none under reduced motion). When the roll holds 2+ photos, two 36px glass `.photo-nav` buttons (`photo-nav--prev` / `photo-nav--next`, ChevronLeft/Right icons, 1px paper-22% border, radius 4, blur 10px, vertically centered 24px from the frame edges) overlay the image; `aria-label` “Previous photo” / “Next photo”, `title` shows the `←` / `→` shortcut. Both wrap around, so they are never disabled; a single-photo roll renders no nav. `.photo-meta` footer hairline top, padding 14px 18px, flex between: left `.photo-info` mono eyebrow `FROM YOUR ROLL` with a `.photo-count` `n / N` segment separated by a 1px `--line-2` rule (only when multiple), serif name 26px, `.photo-sub` mono 10px `--paper-3` (`Mar 12, 6:42 PM · 1280 × 720`); right `.photo-actions` (three buttons, soft radius; see §2.7): **Delete** = `.btn-ghost.btn-danger` with trash icon in blush `--danger` (never a one-click delete — opens §4.9); **Download** = `.btn-soft.photo-download` glass secondary with download icon (downloads the photo currently shown as JPEG; toast “Download started.”); **Share** = `.btn-primary.photo-share` coral primary with share icon, `aria-haspopup="dialog"` (opens Postcard Studio, §4.10). Share is the primary action in the viewer; on mobile the three buttons share the row equally. `.photo-foot`: always-present shortcut cue row (hairline top, 9px mono uppercase `--paper-3`, flex between) — left `←` `→` “Browse roll” when multiple (or “One photo in the roll”), right `Esc` “Close”; the `.kbd` chips are 19px min. A visually hidden `role=status aria-live=polite` line announces `Photo n of N: <look>` on every step. `.modal-close`: 30px square hairline, top-right 10px, hover `--surface-2` (no rotation). After confirmation (§4.9), deleting the shown photo keeps the viewer open on the next available photo in roll order (falling back to the previous one when deleting the oldest); deleting the last remaining photo closes the viewer and focus falls back to a visible studio control. Dialog stack + focus restore; `ArrowLeft` / `ArrowRight` step the roll while the viewer is the top dialog and never change the stage look. Shortcuts are paused while the confirmation or share sheet sits on top.
 
 ### 4.6 About dialog (`.info-modal`)
 
@@ -230,6 +278,43 @@ Fixed bottom-center (24px desktop, 18px mobile + safe-area), z above modals: `--
 - Dialogs: overlay padding 12px; About scrolls inside `.info-scroll` with the close button fixed and the looks list single-column; photo image max-height 58vh with stacked meta, 38px nav buttons inset 16px, and a compact `.photo-foot` cue row.
 - `.demo-intro`, `.mobile-cta`, the inspector panel and the privacy note no longer exist at any width; the primary camera/shutter CTA lives in the stage console at every breakpoint.
 
+### 4.9 Delete confirmation (`.confirm-overlay` / `.confirm-card`)
+
+No photo is ever deleted on a single click. The viewer’s **Delete** button only requests confirmation; the actual `deleteShot` runs after the user confirms.
+
+- **Markup.** Rendered in `App.tsx` as a *sibling* of `PhotoModal` (not inside it), so it can take focus while the viewer beneath becomes `inert`. `.confirm-overlay` (fixed inset 0, z-index 140, dark plum scrim + `blur(14px) saturate(1.2)`, fade 180ms) centres `.confirm-card` (width `min(420px, 100%)`, radius 28px, layered plum gradient with a faint blush lamp at the top, `--shadow-xl`, 240ms `dialog-in`).
+- **Semantics.** `.confirm-card` is `role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body"`. Contents: 54px blush icon medallion with trash icon, serif H2 “Delete this photo?”, body “The *<look>* shot will be removed from your roll for good. This can’t be undone.”, then `.confirm-actions` with two equal-width 44px buttons — **Keep photo** (`.btn.btn-soft`, focused on open — the safe action) and **Delete photo** (`.btn.btn-danger-solid`, blush-to-coral filled with dark ink and trash icon).
+- **Dismiss.** `Escape`, the **Keep photo** button, and clicking the backdrop all cancel without touching the roll. `Tab` / `Shift+Tab` stay inside the card (two-button loop). Arrow keys, Space and letter shortcuts are blocked while it is open (the viewer is inert).
+- **Confirm.** **Delete photo** calls the existing `studio.deleteShot(id)`: toast “Shot deleted.”, viewer moves to the next photo in roll order (or closes when the last one goes). Focus restoration is handled by the dialog stack: if the viewer remains, focus returns to the viewer’s Delete button; if the viewer closed, focus falls back to a visible studio control.
+- **Mobile.** Overlay padding 20px, card fits within 390×844, buttons stay side-by-side and unclipped.
+
+### 4.10 Share sheet — Postcard Studio (`.overlay--share` / `.share-modal`)
+
+Opened from the viewer’s **Share** button. The share sheet is a second stacked dialog rendered in `App.tsx` beside `PhotoModal` and `ConfirmDeleteDialog`.
+
+- **Stack & semantics.** `.overlay--share` (z-index 130, scrim + blur 16px) holds `.share-modal`, `role="dialog" aria-modal="true" aria-labelledby="share-title"`, width `min(1040px, 94vw)`, max-height ~92vh, radius 28px, soft plum glass. The viewer beneath is `inert` while the sheet is open; `Esc`, the 36px `.share-close` button, or a backdrop click close only the share sheet and restore focus to **Share**. All viewer and studio shortcuts are paused.
+- **Header.** Mono eyebrow `POSTCARD STUDIO`, serif H2 “Send it *out.*” (italic coral “out.”), and a short sub-line: “Pick a card, add a note, and send the picture itself — straight to a chat, a clipboard, or your camera roll.”
+- **Body (desktop two columns, ≤980px / mobile single column, scrolling inside `.share-body`).**
+  - **Preview** `.share-preview` (left): a tilted card stage. For the three card styles it contains `.share-card` with `<canvas class="share-canvas" width="1080" height="1350">`; for **Just snap** it becomes `.share-card--snap` with an `<img class="share-snap">` showing the untouched shot (the same object URL as the viewer). `.share-postmark` (bottom-right, hidden until a send succeeds; shows `MUG POST` + `SENT` / `COPIED` / `SAVED`) and `.share-confetti` (14 small pastel `<i>` pieces, only during celebration) are anchored to the preview.
+  - **Composer** `.share-composer` (right):
+    1. **Card style** `.share-styles` — four pressed-state buttons (`.share-style` with `aria-pressed`, `.share-style-name` + `.share-style-sub`): **Postcard** (Classic, default), **Polaroid** (Instant), **Showbill** (Poster), **Just snap** (Original).
+    2. **Note on the card** `.share-caption` — label + `.share-input` (single line, `maxLength=64`, placeholder “Wish you were here”, default empty; redraws the preview live, trimmed, renderer falls back to “Wish you were here”) and **Surprise me** (`.share-surprise`, sparkle icon) which picks a different caption idea from a pool of 12 and announces it. Both are disabled for **Just snap**.
+    3. **Postcard Passport** `.share-passport` — label `POSTCARD PASSPORT`, serif title (0 “Blank passport, big plans” → 1 “First-class debut” → 2 “Pen-pal in training” → 3 “Postcard regular” → 4 “One stamp from postmaster” → 5+ “Postmaster general”), five stamp dots `.share-stamp` (`.is-filled`, newest `.is-fresh`) and a mono `.share-passport-count` (“N sent”). Persisted in `localStorage` under `mug.postcards` as a JSON number.
+    4. **Actions** `.share-actions` — three buttons: **Share postcard / Share polaroid / Share showbill / Share photo** (`.btn.btn-primary.share-send`, submit; spinner + “Sharing…” while working), **Copy image** (`.btn.btn-soft.share-copy`; becomes **Copied** with a check icon for 1.9s), **Save image** (`.btn.btn-soft.share-save`).
+    5. **Fine print** `.share-fine`: cards — “Postcards are drawn in your browser — nothing leaves this tab until you send it.”; snap — “Sends the original photo, straight from your roll — no card, no fuss.” A visually hidden `role="status" aria-live="polite"` line announces results (`Postcard shared. Passport stamp N of 5 added.` etc.).
+- **What gets exported.** Cards are real 1080×1350 PNG files rendered by `src/lib/postcard.ts` (`drawCard`) in Canvas 2D using the bundled Instrument Serif, Bricolage Grotesque and DM Mono; **Just snap** exports the original shot blob untouched (JPEG) as a `File`. Filenames: `mug-<filterId>-<style>-<serial>.png` for cards, `mug-<filterId>-photo-<serial>.jpg` for the snap (`serial` = 4-digit card serial from the shot timestamp; date label like `29 DEC 2026`). The export blob is pre-warmed 140ms after the card settles so mobile browsers can open the share sheet directly from the tap.
+- **Card styles (`src/lib/postcard.ts`).**
+  - **Postcard** — warm cream travel card (`#FEF8EF → #F4E6D5`) with soft swatch-tinted corner washes, white-fibred paper grain and a double hairline frame. Upper half: a white mat with a cover-cropped photo. Lower left: swatch-tinted sparkle and mono eyebrow `MUG POSTCARD · <CATEGORY>`, Instrument Serif look name (auto-fit), italic note (2 lines max), and a line–sparkle–line fleuron. Right: a procedurally perforated postage stamp (swatch gradient, keyline, aura rings, smiling mug mascot, `MUG POST`, `✦ <serial> ✦`) under a double-ring `MUG STUDIO · POST` postmark with three wavy cancel lines. Footer: `MUG POST · NO. <serial>` / `SENT ON <date>`.
+  - **Polaroid** — blush → peach → lilac pastel backdrop with swatch-tinted bokeh washes, soft light discs and grain. A 760×900 instant print tilted −2.6° with layered warm shadow, a 672×640 photo window, italic note (1–2 lines) on the deep bottom lip, meta line `<CATEGORY> · MUG STUDIO · <date>` plus a swatch-gradient dot and `MUG`. A pinked-end washi-tape strip across the top edge carries the look name (long names truncate); small hand-drawn margin doodles (heart, sparkles, squiggle, ring, dots) frame the print.
+  - **Showbill** — aubergine/plum theatre poster with a restrained screen-blended swatch glow, drifting star dust, vignette, double hairline frame and grain. Header: mono `✦ MUG STUDIO PRESENTS ✦` over a huge auto-fit Instrument Serif look name (max 150px, 74px min then ellipsis). Center: a 640×700 theatre arch (semicircular top) inside a 14px cream mat with swatch halo and dark grounding shadow, cover-cropped photo inside, and a swatch-disc seal rotated −12° (`MUG POST / STUDIO` arc text, serial, pips) overlapping the mat’s bottom-right corner. Italic cream-blush note (2 lines max in 800px), footer hairline + `NOW SHOWING · <CATEGORY>` / `<date> · NO. <serial>`.
+  - All three compose deterministically (no `Math.random`/time at draw) from the shot, look name, category label, filter swatch, caption, date and serial; static backdrops are cached per style+swatch (LRU 3) with seeded grain, text wraps and auto-fits, and `ctx.save()/restore()` stays balanced. `drawCard` is synchronous and assumes the caller has loaded the webfonts. `formatCardDate` uses local time (`29 DEC 2026`); `formatCardSerial` is the last four digits of the shot timestamp.
+- **Actions & outcomes.**
+  - **Share** (`navigator.share({ files: [file], title, text })`, only when `navigator.canShare({ files })` says yes): success → toast “Postcard shared.” / “Polaroid shared.” / “Showbill shared.” / “Photo shared.”, postmark `SENT`, confetti, passport stamp. User cancels (`AbortError`) → **no** stamp, no celebration; status “Sharing cancelled.” Unsupported or other failure → falls back to saving the actual image file, postmark `SAVED`, toast “Sharing isn’t available in this browser — image saved instead.” / “The share sheet didn’t open — image saved instead.” (dwell 5s). Title/text: card → `MUG <style> — <look>` / `<note or Wish you were here> — <look> on MUG`; snap → `MUG photo — <look>` / `<look> on MUG`.
+  - **Copy image**: writes a PNG `ClipboardItem` via `navigator.clipboard.write`; for **Just snap** the JPEG shot is first redrawn to PNG for clipboard compatibility. Success → button reads “Copied” for 1.9s, postmark `COPIED`, toast “Postcard copied — paste it into any chat.” (noun varies). If `ClipboardItem`/clipboard is unavailable or write fails → saves the image instead, toast “Clipboard unavailable — saved the image instead.”, postmark `SAVED`.
+  - **Save image**: downloads the PNG card or original JPEG snap; toast “Postcard saved.” / “Photo saved.”, postmark `SAVED`.
+  - Every successful send, copy or save increments the passport (including save fallbacks); cancellation never does. Celebration clears after 1.7s.
+- **Mobile (≤980px).** Single-column body: preview on top (card width capped to the sheet), composer below, three action buttons full-width row that wraps cleanly at 390px; the sheet fits the viewport with internal scroll only (no horizontal overflow). At ≤520px the card stage padding tightens and the preview stays fully visible.
+
 ---
 
 ## 5. Animation specification
@@ -247,13 +332,19 @@ Fixed bottom-center (24px desktop, 18px mobile + safe-area), z above modals: `--
 | 9 | Snap | 150ms shutter flash over canvas; button presses 1px; when blob resolves (~100ms), new tile enters the top-bar roll: opacity 0→1, translateY(-8px) rotate(-1.2deg) → settle at 0,0 over 320ms `--ease-out`; older tiles shift without animation; count updates; toast confirms. | flash 150ms; tile 320ms | flash opacity .35 for 80ms; tile fades 120ms |
 | 10 | Roll tile hover/focus | Border colour `--line` → `--paper-3` 140ms; no lift, no rotate. | `--dur-2` | same |
 | 11 | Photo modal open/close/browse | Overlay fade 180ms + blur; dialog 240ms rise 8px / scale .985→1. Browsing swaps the keyed image with a 180ms opacity fade; counter and live region update; nav buttons hover 140ms. Close unmounts immediately; focus returns to invoking tile. | `--ease-out` | opacity 100ms, no transform; image swap instant |
-| 12 | Delete shot | Tile removed from layout immediately. If other photos remain, the viewer stays open on the next available photo in roll order (counter and live region update, image fades in); when the last photo is deleted the modal closes and focus falls back to a visible control. Toast “Shot deleted.” | instant (image fade 180ms) | same |
+| 12 | Delete shot | Viewer Delete opens the confirmation (row 19) instead of deleting. On confirm, tile removed from layout immediately. If other photos remain, the viewer stays open on the next available photo in roll order (counter and live region update, image fades in); when the last photo is deleted the modal closes and focus falls back to a visible control. Toast “Shot deleted.” | instant (image fade 180ms) | same |
 | 13 | Download | Toast “Download started.”; no other motion. | toast only | same |
 | 14 | About modal | Same overlay/dialog entrance as #11. | | |
 | 15 | Error / waiting overlay | Card fades + rises 6px 200ms. | `--ease-out` | opacity only |
 | 16 | Toast | In: opacity + `translateY(6px)` 180ms; out: opacity 140ms. | | opacity only |
 | 17 | Button press | `transform: translateY(1px)`; background darkens 4%. No shadow tricks. | `--dur-1` | no transform |
 | 18 | In-canvas looks | Only the motions listed in §6 — one primary and at most one secondary per look, seamless loops. | seconds | `time` frozen at 2.6s |
+| 19 | Delete confirmation | Overlay fades 180ms; card enters with `dialog-in` 240ms `--ease-out` (opacity + 8px rise + scale .98→1). Cancel/confirm unmounts immediately; underlying viewer is re-activated or closes. | `--dur-3` / `--dur-4` | overlay + card fade only, no transform |
+| 20 | Postcard Studio open/close | Same overlay/dialog entrance as #11 (overlay fade 180ms + blur; `.share-modal` `dialog-in` 260ms). Close unmounts immediately and returns focus to Share. | `--ease-out` | opacity only |
+| 21 | Style / caption change | Preview redraws on the same 1080×1350 canvas (no crossfade); `.share-style` pressed/active colours and border switch 160ms. Export blob re-warms 140ms after the last edit. | `--dur-2` | same |
+| 22 | Send / copy / save celebration | `.share-preview.is-sent`: card sways (`card-sway` / `card-sway-snap` 620ms, ±1.5° + 3.5% scale, returns to rest tilt); `.share-postmark` stamps in with `postmark-thud`; 14 `.share-confetti i` pieces burst outward along per-piece `--dx/--dy/--rot` with `--delay` and fade. Auto-clears after 1700ms. Copy button flips to “Copied” with a check icon for 1900ms. | 620ms `--ease-out`; confetti ≤ 900ms | no sway, no postmark motion, no confetti (`display:none`); state still shows `SENT`/`COPIED`/`SAVED` stamp |
+| 23 | Passport stamp | New 26px stamp fills (coral gradient, `.is-fresh` pops in with `stamp-pop` 420ms); title swaps. | `--ease-out` | no transform; state appears instantly |
+| 24 | Share sheet busy state | Send/Copy/Save buttons disable while working; active button swaps its icon for the 14px `.spinner` and “Sharing…” / “Copying…” / “Saving…”. | spinner only while awaiting | spinner hidden, label still updates |
 
 **Hooks to add in `useStudio`:**
 - `demoDueAt: number | null` — timestamp when the next auto-advance fires; `null` when not cycling or paused. Drives `.demo-progress` and the recursive timeout scheduler (manual interaction pauses for 15s, shuffle 18s, category 12s).

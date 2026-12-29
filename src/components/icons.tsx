@@ -157,6 +157,41 @@ export function RefreshIcon(props: IconProps) {
   );
 }
 
+export function ShareIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M10 12.2V3.4m0 0L6.8 6.6M10 3.4l3.2 3.2" />
+      <path d="M4.2 10.2v4.4a1.8 1.8 0 0 0 1.8 1.8h8a1.8 1.8 0 0 0 1.8-1.8v-4.4" />
+    </Svg>
+  );
+}
+
+export function CopyIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <rect x="7.2" y="7.2" width="8.8" height="8.8" rx="2" />
+      <path d="M12.8 7.2V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v4.8a2 2 0 0 0 2 2h1.2" />
+    </Svg>
+  );
+}
+
+export function CheckIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="m4.4 10.4 3.6 3.6 7.6-8.2" />
+    </Svg>
+  );
+}
+
+export function SparkleIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M9.4 3.1 10.7 6.9 14.5 8.2 10.7 9.5 9.4 13.3 8.1 9.5 4.3 8.2 8.1 6.9 9.4 3.1Z" />
+      <path d="M15.2 12.6v3M13.7 14.1h3" />
+    </Svg>
+  );
+}
+
 /** Paper mug glyph that sits inside the signal brand square. */
 export function MugMark({ size = 20, ...rest }: IconProps) {
   return (

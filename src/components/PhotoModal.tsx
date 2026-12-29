@@ -1,7 +1,14 @@
 import { useRef } from 'react';
 import type { Shot } from '../types';
 import { useDialog } from '../hooks/useDialog';
-import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, DownloadIcon, TrashIcon } from './icons';
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  DownloadIcon,
+  ShareIcon,
+  TrashIcon,
+} from './icons';
 
 interface PhotoModalProps {
   shot: Shot;
@@ -11,10 +18,21 @@ interface PhotoModalProps {
   onStep: (direction: 1 | -1) => void;
   onClose: () => void;
   onDownload: (shot: Shot) => void;
+  onShare: (shot: Shot) => void;
+  /** Requests deletion; the app asks for explicit confirmation before deleting. */
   onDelete: (id: string) => void;
 }
 
-export function PhotoModal({ shot, index, total, onStep, onClose, onDownload, onDelete }: PhotoModalProps) {
+export function PhotoModal({
+  shot,
+  index,
+  total,
+  onStep,
+  onClose,
+  onDownload,
+  onShare,
+  onDelete,
+}: PhotoModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   useDialog(dialogRef, closeRef);
@@ -102,9 +120,18 @@ export function PhotoModal({ shot, index, total, onStep, onClose, onDownload, on
               <TrashIcon size={16} />
               Delete
             </button>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => onDownload(shot)}>
+            <button type="button" className="btn btn-soft btn-sm photo-download" onClick={() => onDownload(shot)}>
               <DownloadIcon size={16} />
               Download
+            </button>
+            <button
+              type="button"
+              className="btn btn-primary btn-sm photo-share"
+              aria-haspopup="dialog"
+              onClick={() => onShare(shot)}
+            >
+              <ShareIcon size={16} />
+              Share
             </button>
           </div>
         </div>

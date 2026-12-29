@@ -10,9 +10,10 @@ MUG is a small photographic studio that lives in a browser tab: a dark-room inte
 - **Live face tracking** with MediaPipe Face Landmarker (WASM + vendored model) for halos, crowns, aviators, berets, cat ears, bear ears and visors that sit on your face.
 - **Camera-first stage** — the viewfinder fills most of the page, with the primary “Turn on camera” / “Snap a photo” action, Shuffle, Stop camera, Mirror and Sound overlaid directly on the frame. Roll thumbnails sit in the top bar; intensity and the 13-look filter deck sit right below the stage.
 - **Demo reel** that plays the looks on an illustrated studio portrait before you ever turn on a camera. A thin progress rail shows the next advance; it pauses while you browse, while a dialog is open, or in a single-look category, and stops entirely under reduced motion.
-- **Photo roll** — snap filtered frames, browse the whole roll from the lightbox with `←` / `→` or the overlaid prev/next buttons, download the keepers and delete the rest — deleting a photo keeps the viewer on the next one, and only returns to the studio when the last photo goes. The viewer keeps a `1 / N` counter and an always-visible shortcut cue alongside the photo. Snaps live in memory for the tab session.
-- **Deliberate controls** — intensity slider, mirror for demo and live frames, category tabs, shuffle, keyboard shortcuts, focus-trapped dialogs and persisted preferences in `localStorage`. Privacy notes, the full look guide and shortcuts live in the **About** dialog (`?`).
-- **Night Studio design** — warm charcoal surfaces, one safelight accent, editorial serif look names, technical mono labels and a single static grain layer. Motion is short and camera-like: a 180 ms dissolve between looks, a 150 ms shutter flash, a print settling into the roll.
+- **Photo roll** — snap filtered frames, browse the whole roll from the lightbox with `←` / `→` or the overlaid prev/next buttons, share or download the keepers, and delete the rest. Deleting always asks first (“Delete this photo?” with **Keep photo** focused by default); once confirmed, the viewer stays on the next photo in roll order and only returns to the studio when the last photo goes. The viewer keeps a `1 / N` counter and an always-visible shortcut cue alongside the photo. Snaps live in memory for the tab session.
+- **Postcard Studio sharing** — the **Share** button in the viewer opens a small card workshop. Pick **Postcard**, **Polaroid**, **Showbill** or **Just snap**; add a note (or hit **Surprise me**); watch the 1080 × 1350 card redraw live in the browser. Send the actual image file through the system share sheet (Web Share API with files), copy it to the clipboard as an image, or save it. Every successful send, copy or save fills a stamp in your Postcard Passport (five stamps, from *First-class debut* to *Postmaster general*, remembered locally). When file sharing is unavailable, the image is saved instead — never a text-only fallback.
+- **Deliberate controls** — intensity slider, mirror for demo and live frames, category tabs, shuffle, keyboard shortcuts, stacked focus-trapped dialogs and persisted preferences in `localStorage`. Privacy notes, the full look guide and shortcuts live in the **About** dialog (`?`).
+- **Soft Studio design** — warm dusk-plum surfaces with peach, lavender and blush ambient light, one soft coral accent, pill-shaped controls, generous 8–28 px radii, frosted-glass overlays, layered shadows and a single faint grain layer. Typography stays editorial: Instrument Serif look names, Bricolage Grotesque interface copy and DM Mono technical labels. Motion remains short and camera-like: a 180 ms dissolve between looks, a 150 ms shutter flash, a print settling into the roll.
 
 ## Getting started
 
@@ -43,7 +44,7 @@ npm run deploy     # build + publish dist/ to Cloudflare Workers
 | `?` | Open the About dialog |
 | `Esc` | Close dialogs |
 
-Shortcuts ignore key repeat and step aside for modals and text fields. `M`, `R` and `?` still work while the intensity slider has focus; `←` / `→` stay reserved for the slider there. Inside the photo viewer, `←` / `→` step through the roll in displayed order (newest first) and wrap at both ends, so the overlaid arrows never go dead.
+Shortcuts ignore key repeat and step aside for modals and text fields. `M`, `R` and `?` still work while the intensity slider has focus; `←` / `→` stay reserved for the slider there. Inside the photo viewer, `←` / `→` step through the roll in displayed order (newest first) and wrap at both ends, so the overlaid arrows never go dead. `Esc` peels the stack one layer at a time: it cancels a delete confirmation first, then closes the share sheet, then the viewer (or About). While a confirmation or share sheet is open, viewer navigation and studio shortcuts are paused.
 
 ## How it works
 
@@ -52,7 +53,9 @@ Shortcuts ignore key repeat and step aside for modals and text fields. `M`, `R` 
 - **Face tracking** (`src/lib/tracker.ts`): `FaceLandmarker` in `VIDEO` mode, loaded lazily when the camera starts. The GPU delegate is tried first with a CPU fallback. Landmarks are normalised and transformed with the same cover crop and mirror as the video, then reduced to a face pose (`buildFacePose`) that filters use to position props.
 - **Filters** (`src/lib/filters/`): each filter is a small typed module with metadata (name, category, description, tags, swatch, grade) and a `draw(ctx, scene)` function. Every look works with or without a detected face, and with the frame mirrored. Filter deck thumbnails are rendered with the same engine as the stage.
 - **Demo source** (`src/lib/demo.ts`): a neutral illustrated studio portrait plus 478 synthetic landmarks, so every filter can be previewed — and thumbnailed — without a camera.
-- **Motion and dialogs** (`src/hooks/useStudio.ts`, `src/hooks/useDialog.ts`): the render loop handles the look-to-look dissolve, a pausable auto-advance scheduler and frozen canvas time under reduced motion. Dialogs share one focus trap that marks the app root `inert` and restores focus to the opener.
+- **Motion and dialogs** (`src/hooks/useStudio.ts`, `src/hooks/useDialog.ts`): the render loop handles the look-to-look dissolve, a pausable auto-advance scheduler and frozen canvas time under reduced motion. Dialogs share one stacked focus trap: the newest dialog takes focus and Tab, lower dialogs and the app root go `inert`, and focus returns to the opener (or a visible fallback when the opener is gone) on close.
+- **Postcards** (`src/lib/postcard.ts`): three fully drawn 1080 × 1350 card styles (plus the untouched snap) rendered with Canvas 2D from the shot, its look name, category, palette swatch, caption, date and a deterministic serial. Paper grain is seeded and cached, text wraps/auto-fits, and fonts are the same bundled Instrument Serif, Bricolage Grotesque and DM Mono used by the UI.
+- **Sharing** (`src/lib/share.ts`, `src/components/ShareModal.tsx`): prepares PNG cards or the original JPEG as a `File`, hands it to `navigator.share({ files })` when file sharing is supported, copies a PNG via the Clipboard API, or saves a download. Aborts are treated as cancellations; unsupported browsers fall back to saving the image. The Postcard Passport count lives under `mug.postcards` in `localStorage`.
 - **Offline assets**: the MediaPipe WASM runtime and `face_landmarker.task` model are vendored under `public/mediapipe/`; fonts are bundled via `@fontsource`.
 
 ## Privacy
@@ -60,7 +63,8 @@ Shortcuts ignore key repeat and step aside for modals and text fields. `M`, `R` 
 - Camera access is requested only when you press **Turn on camera**.
 - Frames are processed locally and never leave the device.
 - Snapshots live in memory as object URLs until you delete them or close the tab.
-- Only UI preferences (active filter, category, intensity, mirror, sound) are saved in `localStorage`.
+- Postcards are composited locally. Nothing is shared until you press a send, copy or save action, and then only to the target you pick (the browser/OS share sheet or clipboard) or to a file you save.
+- Only local preferences (active filter, category, intensity, mirror, sound and the Postcard Passport count) are saved in `localStorage`.
 
 ## Project structure
 
@@ -72,19 +76,22 @@ public/
   mediapipe/            # vendored WASM runtime + face landmarker model
 src/
   App.tsx               # layout, modals, keyboard shortcuts, focus handoff
-  components/           # TopBar (roll + About), Stage, FilterDeck, InfoModal (About), PhotoModal, icons
+  components/           # TopBar (roll + About), Stage, FilterDeck, InfoModal (About),
+                        # PhotoModal, ConfirmDeleteDialog, ShareModal, icons
   hooks/useStudio.ts    # camera lifecycle, render loop, auto-advance, snapshots
   hooks/useMediaQuery.ts
-  hooks/useDialog.ts    # modal focus trap, inert root, focus restore
+  hooks/useDialog.ts    # stacked modal focus trap, inert handling, focus restore
   lib/
     demo.ts             # illustrated demo portrait + landmarks
     draw.ts             # shared canvas helpers
     fx.ts               # frame-level optics toolkit (bloom, chroma split, VHS, rays…)
+    postcard.ts         # 1080 × 1350 postcard/polaroid/showbill canvas renderer
     renderer.ts         # frame pipeline + thumbnail renderer
+    share.ts            # file prep, Web Share / clipboard / download helpers, passport
     sound.ts            # synthesized shutter and confirmation tick
     tracker.ts          # MediaPipe FaceLandmarker wrapper
     filters/            # 13 filter definitions by category
-  styles.css            # Night Studio design system
+  styles.css            # Soft Studio design system
 index.html
 wrangler.jsonc          # Cloudflare Workers static-assets deploy config
 ```
@@ -92,6 +99,8 @@ wrangler.jsonc          # Cloudflare Workers static-assets deploy config
 ## Browser support
 
 Modern evergreen browsers with `getUserMedia`, Canvas 2D filters and WebAssembly (Chrome, Edge, Firefox, Safari). Camera access requires a secure context. If face tracking cannot start, filters still run without landmarks and the status strip reports that tracking is offline.
+
+Sharing the actual image file uses the Web Share API with files where the browser supports it (most mobile browsers and some desktop browsers). Where it doesn't, **Share** saves the image instead; **Copy image** needs a secure context and clipboard image support, and also falls back to saving. Saving a postcard or the original snap works everywhere downloads do.
 
 ## Deployment
 

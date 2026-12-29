@@ -56,7 +56,8 @@ export function InfoModal({ onClose }: { onClose: () => void }) {
               <div>
                 <h3>Your roll lives in memory.</h3>
                 <p>
-                  Snaps stay in this tab until you close or refresh it. Download the keepers, delete the rest.
+                  Snaps stay in this tab until you close or refresh it. Turn them into postcards to send, download
+                  the keepers, delete the rest.
                 </p>
               </div>
             </article>

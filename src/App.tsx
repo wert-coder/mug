@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ConfirmDeleteDialog } from './components/ConfirmDeleteDialog';
 import { FilterDeck } from './components/FilterDeck';
 import { InfoModal } from './components/InfoModal';
 import { PhotoModal } from './components/PhotoModal';
+import { ShareModal } from './components/ShareModal';
 import { Stage } from './components/Stage';
 import { TopBar } from './components/TopBar';
 import { useMediaQuery } from './hooks/useMediaQuery';
@@ -15,6 +17,8 @@ export default function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
   const studio = useStudio({ canvasRef, videoRef, compact, reducedMotion, paused: infoOpen });
 
   const [fontsReady, setFontsReady] = useState(0);
@@ -67,11 +71,33 @@ export default function App() {
     showNotice,
   } = studio;
 
+  const confirmShot =
+    confirmDeleteId !== null && activeShot !== null && activeShot.id === confirmDeleteId ? activeShot : null;
+  const confirmOpen = confirmShot !== null;
+  const shareShot = shareOpen && activeShot !== null ? activeShot : null;
+  const shareModalOpen = shareShot !== null;
+
+  // Leave no dialog state behind if the viewer closes underneath it.
+  useEffect(() => {
+    if (!activeShot) {
+      setConfirmDeleteId(null);
+      setShareOpen(false);
+    }
+  }, [activeShot]);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
 
       if (event.key === 'Escape') {
+        if (confirmOpen) {
+          setConfirmDeleteId(null);
+          return;
+        }
+        if (shareModalOpen) {
+          setShareOpen(false);
+          return;
+        }
         if (activeShot) {
           closeShot();
           return;
@@ -79,6 +105,8 @@ export default function App() {
         if (infoOpen) setInfoOpen(false);
         return;
       }
+      // While a confirmation or share sheet sits on top, only Escape applies.
+      if (confirmOpen || shareModalOpen) return;
       // Inside the photo viewer the arrows browse the roll instead of changing looks.
       if (activeShot && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
         event.preventDefault();
@@ -130,6 +158,8 @@ export default function App() {
     modalOpen,
     infoOpen,
     activeShot,
+    confirmOpen,
+    shareModalOpen,
     closeShot,
     stepShot,
     camera,
@@ -267,8 +297,23 @@ export default function App() {
           onStep={stepShot}
           onClose={studio.closeShot}
           onDownload={handleDownload}
-          onDelete={studio.deleteShot}
+          onShare={() => setShareOpen(true)}
+          onDelete={(id) => setConfirmDeleteId(id)}
         />
+      )}
+      {confirmShot && (
+        <ConfirmDeleteDialog
+          filterName={confirmShot.filterName}
+          onCancel={() => setConfirmDeleteId(null)}
+          onConfirm={() => {
+            const id = confirmShot.id;
+            setConfirmDeleteId(null);
+            studio.deleteShot(id);
+          }}
+        />
+      )}
+      {shareShot && (
+        <ShareModal shot={shareShot} onClose={() => setShareOpen(false)} onNotice={showNotice} />
       )}
       {infoOpen && <InfoModal onClose={() => setInfoOpen(false)} />}
 
