@@ -78,6 +78,7 @@ src/
   components/           # TopBar, Stage, FilterDeck, ControlPanel, modals, icons
   hooks/useStudio.ts    # camera lifecycle, render loop, tracking, snapshots
   hooks/useMediaQuery.ts
+  hooks/useDialog.ts    # modal focus trap, inert root, focus restore
   lib/
     demo.ts             # illustrated demo portrait + landmarks
     draw.ts             # shared canvas helpers
@@ -86,7 +87,7 @@ src/
     sound.ts            # synthesized shutter click
     tracker.ts          # MediaPipe FaceLandmarker wrapper
     filters/            # 13 filter definitions by category
-  styles.css            # neo-editorial design system
+  styles.css            # Night Studio design system
 wrangler.jsonc          # Cloudflare Workers static-assets deploy config
 ```
 

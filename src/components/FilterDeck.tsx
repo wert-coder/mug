@@ -3,7 +3,7 @@ import type { Category, FilterDef } from '../types';
 import type { CategoryFilter } from '../hooks/useStudio';
 import { DEMO_H, DEMO_W, getDemoSource } from '../lib/demo';
 import { renderThumb } from '../lib/renderer';
-import { CheckIcon, ChevronLeftIcon, ChevronRightIcon } from './icons';
+import { ChevronLeftIcon, ChevronRightIcon } from './icons';
 
 const THUMB_W = 288;
 const THUMB_H = 360;
@@ -39,6 +39,7 @@ interface FilterDeckProps {
   activeId: string;
   category: CategoryFilter;
   fontsReady: number;
+  reducedMotion: boolean;
   onSelectFilter: (id: string) => void;
   onSelectCategory: (id: CategoryFilter) => void;
 }
@@ -50,19 +51,34 @@ export function FilterDeck({
   activeId,
   category,
   fontsReady,
+  reducedMotion,
   onSelectFilter,
   onSelectCategory,
 }: FilterDeckProps) {
   const rowRef = useRef<HTMLDivElement>(null);
 
+  // Keep the active card visible when changed by keyboard, click, or the demo reel.
   useEffect(() => {
-    rowRef.current?.scrollTo({ left: 0 });
-  }, [category]);
+    const row = rowRef.current;
+    if (!row) return;
+    const card = row.querySelector<HTMLElement>('.filter-card.is-active');
+    if (!card) return;
+    const left = card.offsetLeft;
+    const right = left + card.offsetWidth;
+    const viewLeft = row.scrollLeft;
+    const viewRight = viewLeft + row.clientWidth;
+    const behavior: ScrollBehavior = reducedMotion ? 'auto' : 'smooth';
+    if (left < viewLeft) row.scrollTo({ left: Math.max(0, left - 8), behavior });
+    else if (right > viewRight) row.scrollTo({ left: right - row.clientWidth + 8, behavior });
+  }, [activeId, category, reducedMotion]);
 
   const scrollBy = (direction: 1 | -1) => {
     const row = rowRef.current;
     if (!row) return;
-    row.scrollBy({ left: direction * Math.max(240, row.clientWidth * 0.72), behavior: 'smooth' });
+    row.scrollBy({
+      left: direction * Math.max(240, row.clientWidth * 0.72),
+      behavior: reducedMotion ? 'auto' : 'smooth',
+    });
   };
 
   return (
@@ -78,30 +94,44 @@ export function FilterDeck({
                 type="button"
                 className={`deck-tab${active ? ' is-active' : ''}`}
                 aria-pressed={active}
-                style={active ? { backgroundColor: cat.color } : undefined}
                 onClick={(event) => {
                   if (event.detail > 0) event.currentTarget.blur();
                   onSelectCategory(cat.id);
                 }}
               >
-                <span className="deck-tab-dot" style={{ backgroundColor: cat.color }} aria-hidden="true" />
-                {cat.label}
+                <span className="deck-tab-label">{cat.label}</span>
                 <span className="deck-tab-count">{count}</span>
               </button>
             );
           })}
         </div>
         <div className="deck-arrows">
-          <button type="button" className="round-btn" aria-label="Scroll filters left" onClick={() => scrollBy(-1)}>
-            <ChevronLeftIcon size={18} />
+          <button
+            type="button"
+            className="round-btn"
+            aria-label="Scroll filters left"
+            onClick={(event) => {
+              if (event.detail > 0) event.currentTarget.blur();
+              scrollBy(-1);
+            }}
+          >
+            <ChevronLeftIcon size={15} />
           </button>
-          <button type="button" className="round-btn" aria-label="Scroll filters right" onClick={() => scrollBy(1)}>
-            <ChevronRightIcon size={18} />
+          <button
+            type="button"
+            className="round-btn"
+            aria-label="Scroll filters right"
+            onClick={(event) => {
+              if (event.detail > 0) event.currentTarget.blur();
+              scrollBy(1);
+            }}
+          >
+            <ChevronRightIcon size={15} />
           </button>
         </div>
       </div>
 
-      <div className="deck-row" ref={rowRef}>
+      <div className="deck-row" key={category} ref={rowRef}>
         {visible.map((item) => {
           const globalIndex = filters.findIndex((f) => f.id === item.id);
           const active = item.id === activeId;
@@ -112,23 +142,16 @@ export function FilterDeck({
               className={`filter-card${active ? ' is-active' : ''}`}
               aria-pressed={active}
               aria-label={`${item.name} — ${item.categoryLabel} look`}
-              style={{ backgroundColor: item.swatch.bg }}
               onClick={(event) => {
                 if (event.detail > 0) event.currentTarget.blur();
                 onSelectFilter(item.id);
               }}
             >
               <Thumb filter={item} index={globalIndex} fontsReady={fontsReady} />
-              <span className="filter-card-top">
+              <span className="filter-card-meta">
                 <span className="filter-card-num">{String(globalIndex + 1).padStart(2, '0')}</span>
-                {active && (
-                  <span className="filter-card-check" aria-hidden="true">
-                    <CheckIcon size={13} />
-                  </span>
-                )}
+                <span className="filter-card-name">{item.name}</span>
               </span>
-              <span className="filter-card-shade" aria-hidden="true" />
-              <span className="filter-card-name">{item.name}</span>
             </button>
           );
         })}

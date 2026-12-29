@@ -1,5 +1,5 @@
 import type { Landmark } from '../types';
-import { TAU, fillStar, makeCanvas, sparkle } from './draw';
+import { TAU, drawGrain, makeCanvas } from './draw';
 
 export const DEMO_W = 1280;
 export const DEMO_H = 720;
@@ -22,94 +22,47 @@ function drawDemoPortrait(ctx: CanvasRenderingContext2D) {
   const cx = 780;
 
   /* ---------------------------------- backdrop -------------------------- */
-  const sky = ctx.createLinearGradient(0, 0, W, H);
-  sky.addColorStop(0, '#4862FA');
-  sky.addColorStop(0.55, '#3B50E9');
-  sky.addColorStop(1, '#2C3BCB');
-  ctx.fillStyle = sky;
+  // Quiet seamless studio paper: warm neutral gradient, soft key glow behind
+  // the subject, gentle falloff at the edges. No props — the looks do the talking.
+  const wall = ctx.createLinearGradient(0, 0, W, H);
+  wall.addColorStop(0, '#DDD5C7');
+  wall.addColorStop(0.55, '#CCC2B2');
+  wall.addColorStop(1, '#B3A896');
+  ctx.fillStyle = wall;
   ctx.fillRect(0, 0, W, H);
 
-  // Big playful sun disc behind the model.
-  const sun = ctx.createLinearGradient(cx - 250, 80, cx + 260, 600);
-  sun.addColorStop(0, '#FFAE72');
-  sun.addColorStop(1, '#FF7C5C');
-  ctx.fillStyle = sun;
-  ctx.beginPath();
-  ctx.arc(cx, 336, 292, 0, TAU);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(255,244,224,0.38)';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.arc(cx, 336, 316, 0, TAU);
-  ctx.stroke();
+  // Key glow behind the head.
+  const key = ctx.createRadialGradient(cx - 20, 300, 40, cx - 20, 300, 560);
+  key.addColorStop(0, 'rgba(247,240,228,0.85)');
+  key.addColorStop(0.55, 'rgba(240,232,218,0.28)');
+  key.addColorStop(1, 'rgba(240,232,218,0)');
+  ctx.fillStyle = key;
+  ctx.fillRect(0, 0, W, H);
 
-  // Dotted orbit on the right side.
-  ctx.fillStyle = 'rgba(255,244,224,0.7)';
-  for (let i = 0; i < 15; i++) {
-    const a = -1.12 + i * 0.083;
-    ctx.beginPath();
-    ctx.arc(cx + Math.cos(a) * 368, 336 + Math.sin(a) * 368, 4.2, 0, TAU);
-    ctx.fill();
-  }
+  // Edge falloff so the centre holds the eye.
+  const falloff = ctx.createRadialGradient(cx, 340, 240, cx, 340, 760);
+  falloff.addColorStop(0, 'rgba(62,50,38,0)');
+  falloff.addColorStop(0.7, 'rgba(62,50,38,0.10)');
+  falloff.addColorStop(1, 'rgba(62,50,38,0.30)');
+  ctx.fillStyle = falloff;
+  ctx.fillRect(0, 0, W, H);
 
-  // Left-side shapes (mostly sit behind the welcome panel, peek out around it).
+  // Soft cast shadow grounding the subject on the seamless.
   ctx.save();
+  ctx.translate(cx, 648);
+  ctx.scale(1, 0.3);
+  const cast = ctx.createRadialGradient(0, 0, 30, 0, 0, 380);
+  cast.addColorStop(0, 'rgba(48,36,25,0.34)');
+  cast.addColorStop(0.6, 'rgba(48,36,25,0.12)');
+  cast.addColorStop(1, 'rgba(48,36,25,0)');
+  ctx.fillStyle = cast;
   ctx.beginPath();
-  ctx.arc(82, 646, 176, 0, TAU);
-  ctx.clip();
-  ctx.fillStyle = '#FFB7D2';
-  ctx.fillRect(-100, 460, 370, 370);
-  ctx.fillStyle = '#2C3BCB';
-  ctx.beginPath();
-  ctx.arc(82, 646, 118, 0, TAU);
+  ctx.arc(0, 0, 380, 0, TAU);
   ctx.fill();
   ctx.restore();
 
-  // Right-side confetti: checker patch, squiggle, stars.
-  ctx.save();
-  ctx.translate(1128, 598);
-  ctx.rotate(-0.22);
-  const cell = 21;
-  for (let row = 0; row < 4; row++) {
-    for (let col = 0; col < 4; col++) {
-      ctx.fillStyle = (row + col) % 2 === 0 ? '#F5EEDC' : '#1B1930';
-      ctx.fillRect((col - 2) * cell, (row - 2) * cell, cell, cell);
-    }
-  }
-  ctx.restore();
-
-  ctx.save();
-  ctx.strokeStyle = '#C9F26C';
-  ctx.lineWidth = 8;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(1052, 350);
-  ctx.bezierCurveTo(1082, 318, 1094, 382, 1122, 350);
-  ctx.bezierCurveTo(1150, 318, 1162, 382, 1190, 350);
-  ctx.stroke();
-  ctx.restore();
-
-  fillStar(ctx, 1114, 162, 36, 15, '#F5EEDC', 5, -0.32);
-  fillStar(ctx, 1020, 230, 15, 6, '#FFD2E2', 4, 0.2);
-  sparkle(ctx, 1136, 264, 18, '#C9F26C', 0.3);
-  sparkle(ctx, 1048, 474, 12, '#F5EEDC', 0.6);
-
-  ctx.fillStyle = 'rgba(245,238,220,0.9)';
-  ctx.beginPath();
-  ctx.roundRect(1084, 76, 42, 9, 5);
-  ctx.roundRect(1100.5, 59.5, 9, 42, 5);
-  ctx.fill();
-
-  ctx.save();
-  ctx.strokeStyle = 'rgba(245,238,220,0.5)';
-  ctx.lineWidth = 3;
-  ctx.setLineDash([3, 12]);
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(60, 74);
-  ctx.lineTo(270, 74);
-  ctx.stroke();
-  ctx.restore();
+  // Faint paper tooth.
+  drawGrain(ctx, W, H, 0.5, 0.12);
 
   /* ---------------------------------- body ------------------------------ */
   // Neck.
@@ -125,10 +78,10 @@ function drawDemoPortrait(ctx: CanvasRenderingContext2D) {
   ctx.roundRect(718, 545, 124, 96, 34);
   ctx.fill();
 
-  // Knit top.
+  // Knit top — neutral oatmeal so every look can own the colour story.
   const knit = ctx.createLinearGradient(0, 590, 0, 720);
-  knit.addColorStop(0, '#FF6B49');
-  knit.addColorStop(1, '#EA472E');
+  knit.addColorStop(0, '#EFE6D5');
+  knit.addColorStop(1, '#CDBE9F');
   ctx.fillStyle = knit;
   ctx.beginPath();
   ctx.moveTo(500, 720);
@@ -138,7 +91,7 @@ function drawDemoPortrait(ctx: CanvasRenderingContext2D) {
   ctx.closePath();
   ctx.fill();
   // Cream stripe detail.
-  ctx.strokeStyle = 'rgba(250,240,222,0.92)';
+  ctx.strokeStyle = 'rgba(252,247,238,0.9)';
   ctx.lineWidth = 13;
   ctx.lineCap = 'round';
   ctx.beginPath();
@@ -150,11 +103,11 @@ function drawDemoPortrait(ctx: CanvasRenderingContext2D) {
   ctx.bezierCurveTo(990, 686, 998, 700, 1002, 720);
   ctx.stroke();
   // Collar.
-  ctx.fillStyle = '#DE4129';
+  ctx.fillStyle = '#D9C9AC';
   ctx.beginPath();
   ctx.roundRect(688, 586, 184, 82, 34);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(120,26,14,0.28)';
+  ctx.strokeStyle = 'rgba(105,84,58,0.34)';
   ctx.lineWidth = 3;
   for (let i = 0; i < 6; i++) {
     const x = 710 + i * 28;

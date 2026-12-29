@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import type { CSSProperties, RefObject } from 'react';
 import type { FilterDef, TrackerStatus } from '../types';
 import type { CameraState } from '../hooks/useStudio';
 import {
@@ -21,6 +21,8 @@ interface StageProps {
   filter: FilterDef;
   filterNumber: number;
   totalFilters: number;
+  visibleCount: number;
+  reducedMotion: boolean;
   camera: CameraState;
   cameraMessage: string;
   errorDismissed: boolean;
@@ -32,26 +34,14 @@ interface StageProps {
   mirror: boolean;
   soundOn: boolean;
   flashKey: number;
+  demoDueAt: number | null;
+  demoDueMs: number;
   onEnableCamera: () => void;
   onDisableCamera: () => void;
   onDismissError: () => void;
   onSelectDevice: (id: string) => void;
   onToggleMirror: () => void;
   onToggleSound: () => void;
-}
-
-function Squiggle() {
-  return (
-    <svg className="squiggle" viewBox="0 0 150 12" preserveAspectRatio="none" aria-hidden="true">
-      <path
-        d="M3 8.5c12-7 22 4 35-1.5s21 5 34-1 22 4 34-1.5 20 4 41-2"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="4"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
 }
 
 export function Stage({
@@ -63,6 +53,8 @@ export function Stage({
   filter,
   filterNumber,
   totalFilters,
+  visibleCount,
+  reducedMotion,
   camera,
   cameraMessage,
   errorDismissed,
@@ -74,6 +66,8 @@ export function Stage({
   mirror,
   soundOn,
   flashKey,
+  demoDueAt,
+  demoDueMs,
   onEnableCamera,
   onDisableCamera,
   onDismissError,
@@ -83,23 +77,25 @@ export function Stage({
 }: StageProps) {
   const isOn = camera === 'on';
   const hasError = camera === 'denied' || camera === 'error';
-  const errorOverlay = hasError && !errorDismissed;
+  const errorOverlay = hasError && errorDismissed === false;
   const requesting = camera === 'requesting';
   const waiting = requesting || switching;
   const showDemoCard = !isOn && !errorOverlay && !requesting;
+  const faceLocked = isOn && !switching && trackerStatus === 'ready' && faceFound;
 
-  let chipTone: 'live' | 'amber' | 'cool' = 'cool';
+  let chipTone: 'live' | 'amber' | 'demo' = 'demo';
   let chipLabel = 'DEMO REEL';
   let statusText = 'Auto-playing looks';
 
   if (isOn) {
     chipTone = 'live';
     chipLabel = 'LIVE';
-    if (trackerStatus === 'loading' || trackerStatus === 'idle') {
-      statusText = 'Waking face tracker…';
+    if (switching) {
+      statusText = 'Switching camera…';
+    } else if (trackerStatus === 'loading' || trackerStatus === 'idle') {
+      statusText = 'Starting face tracking…';
     } else if (trackerStatus === 'error') {
-      chipTone = 'amber';
-      statusText = 'Filters on · face tracker offline';
+      statusText = 'Filters on · face tracking off';
     } else {
       statusText = faceFound ? 'Face locked' : 'Find your face in frame';
     }
@@ -111,14 +107,12 @@ export function Stage({
     chipTone = 'amber';
     chipLabel = 'OFFLINE';
     statusText = camera === 'denied' ? 'Camera blocked' : 'Camera unavailable';
-  } else if (hasError) {
-    chipTone = 'cool';
-    chipLabel = 'DEMO REEL';
-    statusText = 'Browsing without camera';
-  } else {
-    chipTone = 'cool';
-    chipLabel = 'DEMO REEL';
-    statusText = compact ? 'Live preview · auto-playing' : 'Auto-playing looks';
+  } else if (hasError && errorDismissed) {
+    statusText = 'Browsing in demo mode';
+  } else if (reducedMotion) {
+    statusText = 'Demo · browse with ← →';
+  } else if (visibleCount < 2) {
+    statusText = 'Only look in this category';
   }
 
   const selectedDevice = devices.some((d) => d.deviceId === deviceId)
@@ -126,6 +120,7 @@ export function Stage({
     : devices[0]?.deviceId ?? '';
 
   return (
+    <>
     <section className="stage-card" aria-label="Camera preview">
       <div className="stage-strip">
         <div className="strip-status">
@@ -133,16 +128,21 @@ export function Stage({
             <span className="status-dot" aria-hidden="true" />
             {chipLabel}
           </span>
-          <span className="strip-text">{statusText}</span>
+          <span className="strip-text" role="status" aria-live="polite" aria-atomic="true">
+            {statusText}
+          </span>
         </div>
         <div className="strip-right">
-          <span className="strip-look">
-            LOOK {String(filterNumber).padStart(2, '0')}
-            <span className="strip-slash">/</span>
-            {String(totalFilters).padStart(2, '0')}
+          <span className="strip-look" aria-label={`Look ${filterNumber} of ${totalFilters}`}>
+            LOOK {String(filterNumber).padStart(2, '0')}/{String(totalFilters).padStart(2, '0')}
           </span>
           <span className="strip-cat">{filter.categoryLabel}</span>
         </div>
+        {demoDueAt !== null && (
+          <div className="demo-progress" key={demoDueAt} aria-hidden="true">
+            <i style={{ animationDuration: `${Math.max(120, demoDueMs)}ms` } as CSSProperties} />
+          </div>
+        )}
       </div>
 
       <div className={`viewport${compact ? ' viewport--tall' : ''}`}>
@@ -167,55 +167,22 @@ export function Stage({
 
         {flashKey > 0 && <span key={flashKey} className="stage-flash" aria-hidden="true" />}
 
-        {showDemoCard && !compact && (
-          <div className="demo-card">
-            <p className="eyebrow">
-              <span className="eyebrow-dot" aria-hidden="true" />
-              Live demo · no camera needed
-            </p>
-            <h1 className="demo-title">
-              <span>Your face.</span>
-              <span>But make it a</span>
-              <span className="demo-title-em">
-                <em>whole vibe.</em>
-                <Squiggle />
-              </span>
-            </h1>
-            <p className="demo-copy">
-              Face-tracked filters, drawn live in your browser. Hit the button and play.
-            </p>
-            <div className="demo-actions">
-              <button type="button" className="btn btn-primary btn-lg" onClick={onEnableCamera}>
-                <CameraIcon size={20} />
-                Turn on camera
-              </button>
-            </div>
-            <p className="demo-fine">
-              <LockIcon size={14} />
-              Nothing is uploaded — ever.
-            </p>
-          </div>
-        )}
-
         {waiting && (
           <div className="stage-waiting" role="status">
             <span className="spinner" aria-hidden="true" />
-            {switching ? 'Switching camera…' : 'Waiting for camera permission…'}
+            <span>{switching ? 'Switching camera…' : 'Waiting for camera permission…'}</span>
           </div>
         )}
 
         {errorOverlay && (
           <div className="stage-error" role="alert">
             <div className="error-card">
-              <span className="error-icon" aria-hidden="true">
-                <CameraOffIcon size={26} />
-              </span>
-              <p className="eyebrow">Camera shy?</p>
-              <h2>{camera === 'denied' ? 'Camera access is blocked' : 'We couldn’t reach a camera'}</h2>
-              <p className="error-copy">{cameraMessage || 'Give it another go — the demo looks are still here.'}</p>
+              <p className="error-eyebrow">CAMERA OFFLINE</p>
+              <h2>{camera === 'denied' ? 'The camera is blocked.' : 'No camera in reach.'}</h2>
+              <p className="error-copy">{cameraMessage || 'Give it another go, or keep browsing the demo looks.'}</p>
               <div className="error-actions">
-                <button type="button" className="btn btn-primary" onClick={onEnableCamera}>
-                  <RefreshIcon size={18} />
+                <button type="button" className="btn btn-primary" onClick={onEnableCamera} autoFocus>
+                  <RefreshIcon size={17} />
                   Try again
                 </button>
                 <button type="button" className="btn btn-ghost" onClick={onDismissError}>
@@ -223,77 +190,47 @@ export function Stage({
                 </button>
               </div>
               <p className="error-fine">
-                <LockIcon size={14} />
-                Your camera stays off unless you say so.
+                <LockIcon size={13} />
+                Your camera stays off unless you ask.
               </p>
             </div>
           </div>
         )}
       </div>
 
-      {compact && showDemoCard && (
-        <div className="mobile-cta">
-          <p className="eyebrow">
-            <span className="eyebrow-dot" aria-hidden="true" />
-            Live demo · no camera needed
-          </p>
-          <h1 className="mobile-title">
-            Your face. But make it a <em>whole vibe.</em>
-          </h1>
-          <button type="button" className="btn btn-primary btn-lg btn-block" onClick={onEnableCamera}>
-            {hasError ? <RefreshIcon size={19} /> : <CameraIcon size={20} />}
-            {hasError ? 'Try camera again' : 'Turn on camera'}
-          </button>
-          <p className="mobile-note">
-            <LockIcon size={13} />
-            Nothing leaves this device
-          </p>
-        </div>
-      )}
-
       <div className="stage-console">
         <div className="console-left">
           {isOn ? (
-            <button
-              type="button"
-              className="btn btn-soft btn-sm"
-              onClick={onDisableCamera}
-              title="Stop the camera and go back to the demo"
-            >
-              <CameraOffIcon size={18} />
-              Stop camera
-            </button>
-          ) : (
-            !(compact && showDemoCard) && (
+            <>
+              {faceLocked && <span className="track-ok" title="Face locked" aria-hidden="true" />}
               <button
                 type="button"
-                className="btn btn-ink btn-sm"
-                onClick={onEnableCamera}
-                disabled={requesting}
-                title="Start your camera"
+                className="btn btn-soft btn-sm"
+                onClick={onDisableCamera}
+                title="Stop the camera and go back to the demo"
               >
-                {requesting ? <span className="spinner spinner--ink" aria-hidden="true" /> : <CameraIcon size={18} />}
-                {requesting ? 'Starting camera…' : hasError ? 'Retry camera' : 'Turn on camera'}
+                <CameraOffIcon size={16} />
+                Stop camera
               </button>
+            </>
+          ) : (
+            devices.length > 1 && (
+              <label className="device-pick">
+                <span className="sr-only">Camera device</span>
+                <select
+                  value={selectedDevice}
+                  onChange={(event) => onSelectDevice(event.target.value)}
+                  disabled={switching || requesting}
+                >
+                  {devices.map((device, index) => (
+                    <option key={device.deviceId || `camera-${index}`} value={device.deviceId}>
+                      {device.label || `Camera ${index + 1}`}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDownIcon size={14} />
+              </label>
             )
-          )}
-
-          {devices.length > 1 && (
-            <label className="device-pick">
-              <span className="sr-only">Camera device</span>
-              <select
-                value={selectedDevice}
-                onChange={(event) => onSelectDevice(event.target.value)}
-                disabled={switching || requesting}
-              >
-                {devices.map((device, index) => (
-                  <option key={device.deviceId || `camera-${index}`} value={device.deviceId}>
-                    {device.label || `Camera ${index + 1}`}
-                  </option>
-                ))}
-              </select>
-              <ChevronDownIcon size={15} />
-            </label>
           )}
         </div>
 
@@ -302,24 +239,53 @@ export function Stage({
             type="button"
             className={`console-toggle${mirror ? ' is-on' : ''}`}
             aria-pressed={mirror}
-            onClick={onToggleMirror}
-            title="Mirror the camera (M)"
+            aria-keyshortcuts="M"
+            onClick={(event) => {
+              if (event.detail > 0) event.currentTarget.blur();
+              onToggleMirror();
+            }}
+            title="Mirror the feed (M)"
           >
-            <MirrorIcon size={18} />
+            <MirrorIcon size={16} />
             <span className="console-toggle-label">Mirror</span>
           </button>
           <button
             type="button"
             className={`console-toggle${soundOn ? ' is-on' : ''}`}
             aria-pressed={soundOn}
-            onClick={onToggleSound}
+            onClick={(event) => {
+              if (event.detail > 0) event.currentTarget.blur();
+              onToggleSound();
+            }}
             title="Shutter sound"
           >
-            {soundOn ? <VolumeIcon size={18} /> : <VolumeOffIcon size={18} />}
+            {soundOn ? <VolumeIcon size={16} /> : <VolumeOffIcon size={16} />}
             <span className="console-toggle-label">Sound</span>
           </button>
         </div>
       </div>
     </section>
+
+    {compact && showDemoCard && (
+      <div className="mobile-cta">
+        <p className="mobile-eyebrow">DEMO REEL — NO CAMERA NEEDED</p>
+        <h2 className="mobile-title">
+          Your face, <em>thirteen ways.</em>
+        </h2>
+        <p className="mobile-copy">
+          A camera studio that runs entirely in this tab. Let the demo reel play, or turn on your camera to try
+          the looks live.
+        </p>
+        <button type="button" className="btn btn-primary btn-block mobile-cta-btn" onClick={onEnableCamera}>
+          {hasError ? <RefreshIcon size={18} /> : <CameraIcon size={18} />}
+          {hasError ? 'Try camera again' : 'Turn on camera'}
+        </button>
+        <p className="mobile-note">
+          <LockIcon size={13} />
+          Nothing leaves this device
+        </p>
+      </div>
+    )}
+    </>
   );
 }

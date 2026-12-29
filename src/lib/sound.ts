@@ -83,3 +83,15 @@ export function playShutter() {
     /* Sound is a nicety — never block a snap on it. */
   }
 }
+
+/** One quiet tick used when sound is switched back on. */
+export function playTick() {
+  const ctx = getAudio();
+  if (!ctx) return;
+  try {
+    if (ctx.state === 'suspended') void ctx.resume();
+    burst(ctx, ctx.currentTime + 0.008, 0.035, 3200, 0.06, 420, 240);
+  } catch {
+    /* Non-essential confirmation. */
+  }
+}

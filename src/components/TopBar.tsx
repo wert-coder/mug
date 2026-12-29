@@ -5,7 +5,7 @@ export function TopBar({ onOpenInfo }: { onOpenInfo: () => void }) {
     <header className="topbar">
       <a className="brand" href="#top" aria-label="MUG — Face Filter Studio">
         <span className="brand-mark" aria-hidden="true">
-          <MugMark size={27} />
+          <MugMark size={18} />
         </span>
         <span className="brand-name">MUG</span>
         <span className="brand-divider" aria-hidden="true" />
@@ -14,11 +14,21 @@ export function TopBar({ onOpenInfo }: { onOpenInfo: () => void }) {
       <div className="topbar-right">
         <span className="topbar-badge">
           <span className="badge-dot" aria-hidden="true" />
-          On-device · 13 looks · 0 uploads
+          ON-DEVICE · 0 UPLOADS
         </span>
-        <button type="button" className="pill-btn" onClick={onOpenInfo}>
-          <HelpIcon size={17} />
+        <button
+          type="button"
+          className="pill-btn topbar-help"
+          onClick={(event) => {
+            if (event.detail > 0) event.currentTarget.blur();
+            onOpenInfo();
+          }}
+        >
+          <HelpIcon size={15} />
           How it works
+          <kbd className="kbd topbar-kbd" aria-hidden="true">
+            ?
+          </kbd>
         </button>
       </div>
     </header>

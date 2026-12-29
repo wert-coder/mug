@@ -4,7 +4,7 @@ import type { CategoryId, FilterDef, Landmark, Shot, TrackerStatus } from '../ty
 import { DEMO_H, DEMO_W, getDemoSource } from '../lib/demo';
 import { CATEGORIES, FILTERS } from '../lib/filters';
 import { renderScene } from '../lib/renderer';
-import { playShutter } from '../lib/sound';
+import { playShutter, playTick } from '../lib/sound';
 import { detectFace, loadTracker } from '../lib/tracker';
 
 export type CameraState = 'off' | 'requesting' | 'on' | 'denied' | 'error';
@@ -12,6 +12,15 @@ export type CategoryFilter = CategoryId | 'all';
 
 const MAX_SHOTS = 30;
 const AUTO_CYCLE_MS = 5200;
+const PAUSE_SELECT_MS = 15000;
+const PAUSE_CATEGORY_MS = 12000;
+const PAUSE_SHUFFLE_MS = 18000;
+const TOAST_MS = 3500;
+const TOAST_ERR_MS = 5000;
+const TOAST_FADE_MS = 160;
+const FROZEN_TIME_MS = 2600;
+const DISSOLVE_MS = 180;
+const SNAP_LOCKOUT_MS = 350;
 
 const STORE_KEYS = {
   filter: 'mug.filter',
@@ -89,18 +98,18 @@ function describeCameraError(err: unknown): string {
   switch (name) {
     case 'NotFoundError':
     case 'DevicesNotFoundError':
-      return 'No camera showed up. Plug one in, or keep browsing the demo looks — they work without one.';
+      return 'No camera showed up. Plug one in, or keep browsing the demo looks.';
     case 'NotReadableError':
     case 'TrackStartError':
-      return 'Your camera looks busy. Another app or tab might be using it — close that and try again.';
+      return 'The camera is busy. Another app might be holding it — close that and try again.';
     case 'OverconstrainedError':
-      return 'That camera could not start with the requested settings. Try again or pick another camera.';
+      return 'That camera could not start with these settings. Try another one.';
     case 'NotAllowedError':
     case 'PermissionDeniedError':
     case 'SecurityError':
-      return 'Your browser is holding the door. Click the camera icon in the address bar, allow access, then try again.';
+      return 'The browser is blocking camera access. Allow it from the address bar, then try again.';
     default:
-      return 'Something got in the way of the camera. Give it another go — the demo looks are still here.';
+      return 'The camera did not start. Give it another go.';
   }
 }
 
@@ -113,9 +122,11 @@ interface StudioOptions {
   videoRef: RefObject<HTMLVideoElement | null>;
   compact: boolean;
   reducedMotion: boolean;
+  /** Extra pause for the demo reel (e.g. while the info dialog is open). */
+  paused?: boolean;
 }
 
-export function useStudio({ canvasRef, videoRef, compact, reducedMotion }: StudioOptions) {
+export function useStudio({ canvasRef, videoRef, compact, reducedMotion, paused = false }: StudioOptions) {
   const [initial] = useState(readInitialState);
 
   /* ----------------------------- filters ----------------------------- */
@@ -172,9 +183,38 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion }: Studi
   const [openShotId, setOpenShotId] = useState<string | null>(null);
   const [flashKey, setFlashKey] = useState(0);
   const [notice, setNotice] = useState('');
+  const [noticeOpen, setNoticeOpen] = useState(false);
   const shotsRef = useRef<Shot[]>([]);
   const snapSeqRef = useRef(0);
-  const noticeTimerRef = useRef<number | null>(null);
+  const lastSnapAtRef = useRef(0);
+  const noticeOutRef = useRef<number | null>(null);
+  const noticeClearRef = useRef<number | null>(null);
+
+  /* ----------------------------- motion ------------------------------ */
+  const [cycleEpoch, setCycleEpoch] = useState(0);
+  const [demoDueAt, setDemoDueAt] = useState<number | null>(null);
+  const [demoDueMs, setDemoDueMs] = useState(0);
+  const [docVisible, setDocVisible] = useState(true);
+  const reducedMotionRef = useRef(reducedMotion);
+  const dissolveRef = useRef<{
+    canvas: HTMLCanvasElement | null;
+    ctx: CanvasRenderingContext2D | null;
+    startedAt: number;
+    active: boolean;
+    lastFilterId: string;
+    lastW: number;
+    lastH: number;
+    hasFrame: boolean;
+  }>({
+    canvas: null,
+    ctx: null,
+    startedAt: 0,
+    active: false,
+    lastFilterId: '',
+    lastW: 0,
+    lastH: 0,
+    hasFrame: false,
+  });
 
   /* ----------------------------- helpers ----------------------------- */
   const applyCamera = useCallback((state: CameraState) => {
@@ -190,10 +230,19 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion }: Studi
     setFilterId(next.id);
   }, []);
 
-  const showNotice = useCallback((message: string) => {
+  const showNotice = useCallback((message: string, dwell = TOAST_MS) => {
+    if (noticeOutRef.current !== null) window.clearTimeout(noticeOutRef.current);
+    if (noticeClearRef.current !== null) window.clearTimeout(noticeClearRef.current);
     setNotice(message);
-    if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
-    noticeTimerRef.current = window.setTimeout(() => setNotice(''), 2300);
+    setNoticeOpen(true);
+    noticeOutRef.current = window.setTimeout(() => {
+      noticeOutRef.current = null;
+      setNoticeOpen(false);
+      noticeClearRef.current = window.setTimeout(() => {
+        noticeClearRef.current = null;
+        setNotice('');
+      }, TOAST_FADE_MS);
+    }, dwell);
   }, []);
 
   // Keep latest values available to the rAF loop and stable callbacks.
@@ -206,7 +255,15 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion }: Studi
     categoryRef.current = category;
     cameraRef.current = camera;
     compactRef.current = compact;
+    reducedMotionRef.current = reducedMotion;
   });
+
+  useEffect(() => {
+    const onVisibility = () => setDocVisible(!document.hidden);
+    onVisibility();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
 
   /* --------------------------- persistence --------------------------- */
   useEffect(() => {
@@ -229,7 +286,8 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion }: Studi
   const selectFilter = useCallback(
     (id: string) => {
       applyFilter(id);
-      pauseDemoRef.current = Date.now() + 15000;
+      pauseDemoRef.current = Date.now() + PAUSE_SELECT_MS;
+      setCycleEpoch((n) => n + 1);
     },
     [applyFilter],
   );
@@ -238,7 +296,8 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion }: Studi
     (next: CategoryFilter) => {
       categoryRef.current = next;
       setCategoryState(next);
-      pauseDemoRef.current = Date.now() + 12000;
+      pauseDemoRef.current = Date.now() + PAUSE_CATEGORY_MS;
+      setCycleEpoch((n) => n + 1);
       if (next !== 'all' && filterRef.current.category !== next) {
         const first = FILTERS.find((f) => f.category === next);
         if (first) applyFilter(first.id);
@@ -254,7 +313,8 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion }: Studi
       const index = list.findIndex((f) => f.id === filterIdRef.current);
       const next = list[(index + direction + list.length) % list.length];
       applyFilter(next.id);
-      pauseDemoRef.current = Date.now() + 15000;
+      pauseDemoRef.current = Date.now() + PAUSE_SELECT_MS;
+      setCycleEpoch((n) => n + 1);
     },
     [applyFilter],
   );
@@ -265,8 +325,9 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion }: Studi
     const pool = list.length > 1 ? list.filter((f) => f.id !== filterIdRef.current) : list;
     const pick = pool[Math.floor(Math.random() * pool.length)];
     applyFilter(pick.id);
-    pauseDemoRef.current = Date.now() + 18000;
-    showNotice(`Shuffled in ${pick.name}`);
+    pauseDemoRef.current = Date.now() + PAUSE_SHUFFLE_MS;
+    setCycleEpoch((n) => n + 1);
+    showNotice(`Shuffled: ${pick.name}`);
   }, [applyFilter, showNotice]);
 
   const changeAmount = useCallback((value: number) => {
@@ -276,23 +337,58 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion }: Studi
   }, []);
 
   const toggleMirror = useCallback(() => setMirror((value) => !value), []);
-  const toggleSound = useCallback(() => setSoundOn((value) => !value), []);
+  const toggleSound = useCallback(() => {
+    const next = !soundOnRef.current;
+    soundOnRef.current = next;
+    setSoundOn(next);
+    if (next) playTick();
+  }, []);
 
   /* --------------------------- auto cycling -------------------------- */
+  const autoPaused = paused || openShotId !== null;
+  const stageCovered = paused || openShotId !== null || ((camera === 'denied' || camera === 'error') && !errorDismissed);
+  const stageCoveredRef = useRef(stageCovered);
+  stageCoveredRef.current = stageCovered;
+  const autoCycleEligible =
+    (camera === 'off' || ((camera === 'denied' || camera === 'error') && errorDismissed)) &&
+    !reducedMotion &&
+    visibleFilters.length > 1 &&
+    !autoPaused &&
+    docVisible;
+
   useEffect(() => {
-    const cycling =
-      camera === 'off' || ((camera === 'denied' || camera === 'error') && errorDismissed);
-    if (!cycling || reducedMotion) return;
-    const timer = window.setInterval(() => {
-      if (Date.now() < pauseDemoRef.current) return;
-      const list = category === 'all' ? FILTERS : FILTERS.filter((f) => f.category === category);
-      if (list.length < 2) return;
-      const index = list.findIndex((f) => f.id === filterIdRef.current);
-      const next = list[(index + 1) % list.length];
-      applyFilter(next.id);
-    }, AUTO_CYCLE_MS);
-    return () => window.clearInterval(timer);
-  }, [camera, errorDismissed, category, reducedMotion, applyFilter]);
+    if (!autoCycleEligible) {
+      setDemoDueAt(null);
+      setDemoDueMs(0);
+      return;
+    }
+    let cancelled = false;
+    let timer = 0;
+    const arm = (at: number) => {
+      if (cancelled) return;
+      const wait = Math.max(0, at - Date.now());
+      setDemoDueAt(at);
+      setDemoDueMs(wait);
+      timer = window.setTimeout(fire, wait);
+    };
+    const fire = () => {
+      if (cancelled) return;
+      const list = categoryRef.current === 'all' ? FILTERS : FILTERS.filter((f) => f.category === categoryRef.current);
+      if (list.length > 1) {
+        const index = list.findIndex((f) => f.id === filterIdRef.current);
+        const next = list[(index + 1) % list.length];
+        applyFilter(next.id);
+      }
+      arm(Date.now() + AUTO_CYCLE_MS);
+    };
+    const now = Date.now();
+    const pausedUntil = pauseDemoRef.current;
+    arm(pausedUntil > now ? pausedUntil : now + AUTO_CYCLE_MS);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [autoCycleEligible, category, cycleEpoch, applyFilter]);
 
   /* ------------------------------ camera ----------------------------- */
   const ensureTracker = useCallback(() => {
@@ -510,11 +606,42 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion }: Studi
       const W = cvs.width;
       const H = cvs.height;
       if (W === 0 || H === 0) return;
+      // Don't burn GPU drawing behind a dialog or the error overlay.
+      if (stageCoveredRef.current) return;
       if (!ctx || ctx.canvas !== cvs) ctx = cvs.getContext('2d', { alpha: false });
       if (!ctx) return;
 
       const currentFilter = filterRef.current;
       const amount = Math.max(0, Math.min(1, amountRef.current / 100));
+      const rm = reducedMotionRef.current;
+      const drawTime = rm ? FROZEN_TIME_MS : now;
+      const ds = dissolveRef.current;
+
+      if (ds.lastW !== W || ds.lastH !== H) {
+        ds.lastW = W;
+        ds.lastH = H;
+        ds.hasFrame = false;
+        ds.active = false;
+      }
+
+      // Snapshot the outgoing frame so a look change can dissolve old → new.
+      if (ds.hasFrame && ds.lastFilterId !== currentFilter.id && !rm) {
+        let scratch = ds.canvas;
+        if (!scratch || scratch.width !== W || scratch.height !== H) {
+          scratch = document.createElement('canvas');
+          scratch.width = W;
+          scratch.height = H;
+          ds.canvas = scratch;
+          ds.ctx = scratch.getContext('2d');
+        }
+        const sctx = ds.ctx;
+        if (sctx) {
+          sctx.clearRect(0, 0, W, H);
+          sctx.drawImage(cvs, 0, 0);
+          ds.startedAt = now;
+          ds.active = true;
+        }
+      }
 
       try {
         if (cameraRef.current === 'on') {
@@ -554,7 +681,7 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion }: Studi
             H,
             mirror: mirrorRef.current,
             amount,
-            time: now,
+            time: drawTime,
             focusX: 0.5,
             focusY: 0.5,
           });
@@ -569,12 +696,28 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion }: Studi
           renderScene(ctx, demo.canvas, DEMO_W, DEMO_H, demo.landmarks, currentFilter, {
             W,
             H,
-            mirror: false,
+            mirror: mirrorRef.current,
             amount,
-            time: now,
+            time: drawTime,
             focusX: compactRef.current ? 0.7 : 0.5,
             focusY: 0.5,
           });
+        }
+
+        ds.hasFrame = true;
+        ds.lastFilterId = currentFilter.id;
+
+        if (ds.active && ds.canvas) {
+          const elapsed = now - ds.startedAt;
+          if (rm || elapsed >= DISSOLVE_MS) {
+            ds.active = false;
+          } else {
+            const p = Math.max(0, Math.min(1, elapsed / DISSOLVE_MS));
+            ctx.save();
+            ctx.globalAlpha = (1 - p) * (1 - p) * (1 - p);
+            ctx.drawImage(ds.canvas, 0, 0);
+            ctx.restore();
+          }
         }
       } catch (err) {
         if (now - lastWarnAt > 4000) {
@@ -593,6 +736,9 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion }: Studi
     if (cameraRef.current !== 'on') return;
     const canvas = canvasRef.current;
     if (!canvas) return;
+    const now = Date.now();
+    if (now - lastSnapAtRef.current < SNAP_LOCKOUT_MS) return;
+    lastSnapAtRef.current = now;
     const info = filterRef.current;
     const seq = ++snapSeqRef.current;
     const createdAt = Date.now();
@@ -603,7 +749,7 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion }: Studi
     canvas.toBlob(
       (blob) => {
         if (!blob) {
-          showNotice('Could not save that frame. Try again.');
+          showNotice('Could not save that frame. Try again.', TOAST_ERR_MS);
           return;
         }
         const shot: Shot = {
@@ -653,7 +799,8 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion }: Studi
       streamRef.current = null;
       for (const shot of shotsRef.current) URL.revokeObjectURL(shot.url);
       shotsRef.current = [];
-      if (noticeTimerRef.current !== null) window.clearTimeout(noticeTimerRef.current);
+      if (noticeOutRef.current !== null) window.clearTimeout(noticeOutRef.current);
+      if (noticeClearRef.current !== null) window.clearTimeout(noticeClearRef.current);
     };
   }, []);
 
@@ -678,6 +825,8 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion }: Studi
     toggleMirror,
     soundOn,
     toggleSound,
+    demoDueAt,
+    demoDueMs,
     // camera + tracker
     camera,
     cameraMessage,
@@ -700,6 +849,7 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion }: Studi
     deleteShot,
     flashKey,
     notice,
+    noticeOpen,
     showNotice,
   };
 }
