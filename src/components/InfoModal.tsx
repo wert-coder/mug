@@ -110,7 +110,7 @@ export function InfoModal({ onClose }: { onClose: () => void }) {
                   <kbd className="kbd">←</kbd>
                   <kbd className="kbd">→</kbd>
                 </span>
-                <span>Change look</span>
+                <span>Change look · browse photos</span>
               </li>
               <li>
                 <span className="info-keys">

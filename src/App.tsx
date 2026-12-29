@@ -55,7 +55,9 @@ export default function App() {
 
   const {
     activeShot,
+    activeShotIndex,
     closeShot,
+    stepShot,
     enableCamera,
     snap,
     stepFilter,
@@ -75,6 +77,12 @@ export default function App() {
           return;
         }
         if (infoOpen) setInfoOpen(false);
+        return;
+      }
+      // Inside the photo viewer the arrows browse the roll instead of changing looks.
+      if (activeShot && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+        event.preventDefault();
+        stepShot(event.key === 'ArrowRight' ? 1 : -1);
         return;
       }
       if (modalOpen) return;
@@ -123,6 +131,7 @@ export default function App() {
     infoOpen,
     activeShot,
     closeShot,
+    stepShot,
     camera,
     enableCamera,
     snap,
@@ -253,6 +262,9 @@ export default function App() {
       {studio.activeShot && (
         <PhotoModal
           shot={studio.activeShot}
+          index={Math.max(0, activeShotIndex)}
+          total={studio.shots.length}
+          onStep={stepShot}
           onClose={studio.closeShot}
           onDownload={handleDownload}
           onDelete={studio.deleteShot}

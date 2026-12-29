@@ -141,11 +141,11 @@ kbd {
 }
 
 /* The studio column sizes itself so the 16:9 viewfinder fits the viewport
-   height alongside the top bar and the filter strip. The 236px is the
-   measured chrome: top bar + gaps + deck + bottom padding. */
+   height alongside the top bar and the filter strip. The 244px is the
+   measured chrome: top bar + gaps + framed deck + bottom padding. */
 .studio {
-  width: min(100%, calc((100vh - 236px) * 16 / 9));
-  width: min(100%, calc((100dvh - 236px) * 16 / 9));
+  width: min(100%, calc((100vh - 244px) * 16 / 9));
+  width: min(100%, calc((100dvh - 244px) * 16 / 9));
   margin: 0 auto;
   min-width: 0;
   display: flex;
@@ -168,8 +168,8 @@ kbd {
 .topbar {
   height: 46px;
   flex: none;
-  width: min(100%, calc((100vh - 236px) * 16 / 9));
-  width: min(100%, calc((100dvh - 236px) * 16 / 9));
+  width: min(100%, calc((100vh - 244px) * 16 / 9));
+  width: min(100%, calc((100dvh - 244px) * 16 / 9));
   margin: 0 auto 6px;
   display: flex;
   align-items: center;
@@ -1158,13 +1158,32 @@ kbd {
 }
 
 .intensity-value {
+  appearance: none;
   min-width: 34px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
   text-align: right;
   font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.06em;
-  color: var(--paper-2);
+  color: var(--paper);
   font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  text-decoration: underline dotted var(--paper-3);
+  text-underline-offset: 3px;
+  transition: color var(--dur-2) var(--ease-out);
+}
+
+.intensity-value:disabled {
+  color: var(--paper-2);
+  cursor: default;
+  text-decoration: none;
+}
+
+.intensity-value:not(:disabled):hover {
+  color: var(--signal-2);
+  text-decoration-color: currentColor;
 }
 
 .range {
@@ -1245,34 +1264,57 @@ kbd {
 .deck {
   min-width: 0;
   margin-top: 0;
+  padding: 0 12px 4px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
 }
 
 .deck-head {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: space-between;
-  gap: 14px;
+  gap: 16px;
   border-bottom: 1px solid var(--line);
+}
+
+.deck-tabs-wrap {
+  display: flex;
+  min-width: 0;
 }
 
 .deck-tabs {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 18px;
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
 
-.deck-tools {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex: none;
-}
-
 .deck-tabs::-webkit-scrollbar {
   display: none;
+}
+
+.deck-tabs.fade-left {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 18px);
+  mask-image: linear-gradient(to right, transparent 0, #000 18px);
+}
+
+.deck-tabs.fade-right {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent 100%);
+}
+
+.deck-tabs.fade-left.fade-right {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 18px,
+    #000 calc(100% - 22px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(to right, transparent 0, #000 18px, #000 calc(100% - 22px), transparent 100%);
 }
 
 .deck-tab {
@@ -1282,11 +1324,11 @@ kbd {
   display: inline-flex;
   align-items: baseline;
   gap: 5px;
-  padding: 6px 0 8px;
+  padding: 10px 0 9px;
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: var(--paper-3);
+  color: var(--paper-2);
   font-family: var(--font-mono);
   font-size: 10px;
   font-weight: 500;
@@ -1299,7 +1341,7 @@ kbd {
 }
 
 .deck-tab:hover {
-  color: var(--paper-2);
+  color: var(--paper);
 }
 
 .deck-tab.is-active {
@@ -1326,10 +1368,23 @@ kbd {
   color: var(--paper-2);
 }
 
+.deck-tools {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 12px;
+  flex: none;
+  padding: 2px 0;
+}
+
 .deck-arrows {
   display: flex;
   gap: 5px;
   flex: none;
+}
+
+.deck-arrows.is-idle {
+  display: none;
 }
 
 .round-btn {
@@ -1347,29 +1402,57 @@ kbd {
   cursor: pointer;
   transition:
     background var(--dur-2) var(--ease-out),
-    color var(--dur-2) var(--ease-out);
+    color var(--dur-2) var(--ease-out),
+    opacity var(--dur-2) var(--ease-out);
 }
 
-.round-btn:hover {
+.round-btn:hover:not(:disabled) {
   background: var(--surface-2);
   color: var(--paper);
 }
 
-.round-btn:active {
+.round-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.round-btn:active:not(:disabled) {
   transform: translateY(1px);
 }
 
 .deck-row {
   position: relative;
   display: flex;
-  justify-content: space-between;
+  align-items: flex-start;
+  justify-content: flex-start;
   gap: 8px;
-  padding: 9px 2px 4px;
+  padding: 7px 0 2px;
   overflow-x: auto;
   scroll-snap-type: x proximity;
   scrollbar-width: thin;
   scrollbar-color: rgba(241, 235, 223, 0.18) transparent;
   animation: deck-in 180ms var(--ease-out) both;
+}
+
+.deck-row.fade-left {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 20px);
+  mask-image: linear-gradient(to right, transparent 0, #000 20px);
+}
+
+.deck-row.fade-right {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent 100%);
+}
+
+.deck-row.fade-left.fade-right {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 20px,
+    #000 calc(100% - 26px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(to right, transparent 0, #000 20px, #000 calc(100% - 26px), transparent 100%);
 }
 
 .deck-row::-webkit-scrollbar {
@@ -1398,8 +1481,9 @@ kbd {
 
 .filter-card {
   appearance: none;
-  flex: none;
-  width: 78px;
+  flex: 1 1 0;
+  min-width: 80px;
+  max-width: 92px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -1407,6 +1491,16 @@ kbd {
   text-align: left;
   cursor: pointer;
   scroll-snap-align: start;
+}
+
+.filter-card:focus-visible {
+  border-radius: 4px;
+  outline-offset: 3px;
+}
+
+.filter-thumb-wrap {
+  position: relative;
+  display: block;
 }
 
 .filter-thumb {
@@ -1417,25 +1511,58 @@ kbd {
   border-radius: 4px;
   border: 1px solid var(--line);
   background: var(--surface);
-  opacity: 0.72;
-  filter: saturate(0.85);
+  opacity: 0.76;
+  filter: saturate(0.88);
   transition:
     opacity var(--dur-2) var(--ease-out),
     border-color var(--dur-2) var(--ease-out),
     box-shadow var(--dur-2) var(--ease-out),
-    filter var(--dur-2) var(--ease-out);
+    filter var(--dur-2) var(--ease-out),
+    transform var(--dur-2) var(--ease-out);
+}
+
+.filter-num {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  padding: 3px 4px 2px;
+  border-radius: 2px;
+  background: rgba(12, 11, 9, 0.66);
+  color: rgba(241, 235, 223, 0.82);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  transition:
+    background var(--dur-2) var(--ease-out),
+    color var(--dur-2) var(--ease-out);
 }
 
 .filter-card:hover .filter-thumb {
-  opacity: 0.92;
+  opacity: 0.96;
   border-color: var(--line-2);
+  transform: translateY(-1px);
+}
+
+.filter-card:hover .filter-num {
+  color: var(--paper);
 }
 
 .filter-card.is-active .filter-thumb {
   opacity: 1;
   filter: none;
   border-color: var(--signal);
-  box-shadow: 0 0 0 1px var(--signal);
+  box-shadow:
+    0 0 0 1px var(--signal),
+    0 6px 18px rgba(255, 90, 51, 0.16);
+}
+
+.filter-card.is-active .filter-num {
+  background: var(--signal);
+  color: var(--signal-ink);
 }
 
 .filter-card-meta {
@@ -1449,18 +1576,20 @@ kbd {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
-  font-weight: 550;
-  color: var(--paper-3);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--paper-2);
   transition: color var(--dur-2) var(--ease-out);
 }
 
 .filter-card:hover .filter-card-name {
-  color: var(--paper-2);
+  color: var(--paper);
 }
 
 .filter-card.is-active .filter-card-name {
   color: var(--paper);
+  font-weight: 600;
 }
 
 /* --------------------------- overlays & modals -------------------------- */
@@ -1519,6 +1648,7 @@ kbd {
 }
 
 .photo-frame {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1535,6 +1665,58 @@ kbd {
   max-height: 66vh;
   border-radius: 4px;
   object-fit: contain;
+  animation: photo-in 180ms var(--ease-out) both;
+}
+
+@keyframes photo-in {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.photo-nav {
+  appearance: none;
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(241, 235, 223, 0.22);
+  border-radius: 4px;
+  background: rgba(12, 11, 9, 0.66);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: var(--paper);
+  cursor: pointer;
+  transform: translateY(-50%);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  transition:
+    background var(--dur-2) var(--ease-out),
+    border-color var(--dur-2) var(--ease-out);
+}
+
+.photo-nav:hover {
+  background: rgba(28, 25, 22, 0.92);
+  border-color: var(--line-2);
+}
+
+.photo-nav:active {
+  transform: translateY(calc(-50% + 1px));
+}
+
+.photo-nav--prev {
+  left: 24px;
+}
+
+.photo-nav--next {
+  right: 24px;
 }
 
 .photo-meta {
@@ -1551,6 +1733,9 @@ kbd {
 }
 
 .photo-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0 0 4px;
   font-family: var(--font-mono);
   font-size: 9.5px;
@@ -1558,6 +1743,14 @@ kbd {
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--paper-3);
+}
+
+.photo-count {
+  padding-left: 8px;
+  border-left: 1px solid var(--line-2);
+  color: var(--paper-2);
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
 }
 
 .photo-info h2 {
@@ -1588,6 +1781,42 @@ kbd {
 .photo-actions .btn-danger {
   height: 38px;
   padding: 0 14px;
+}
+
+.photo-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 18px 10px;
+  border-top: 1px solid var(--line);
+  background: rgba(10, 9, 8, 0.35);
+}
+
+.photo-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--paper-3);
+  white-space: nowrap;
+}
+
+.photo-keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.photo-keys .kbd {
+  min-width: 19px;
+  padding: 3px 4px;
+  font-size: 9px;
 }
 
 .modal-close {
@@ -2137,7 +2366,8 @@ kbd {
   }
 
   .deck {
-    margin-top: 12px;
+    margin-top: 10px;
+    padding: 0 12px 4px;
   }
 
   .deck-head {
@@ -2146,14 +2376,18 @@ kbd {
     border-bottom: 0;
   }
 
-  .deck-tabs {
+  .deck-tabs-wrap {
     width: 100%;
-    gap: 16px;
     border-bottom: 1px solid var(--line);
   }
 
+  .deck-tabs {
+    width: 100%;
+    gap: 15px;
+  }
+
   .deck-tab {
-    padding: 10px 0 11px;
+    padding: 11px 0;
   }
 
   .deck-tools {
@@ -2173,13 +2407,15 @@ kbd {
   }
 
   .deck-row {
-    justify-content: flex-start;
-    gap: 8px;
-    padding: 9px 0 6px;
+    gap: 10px;
+    padding: 9px 0 4px;
   }
 
   .filter-card {
-    width: 76px;
+    flex: none;
+    width: 80px;
+    min-width: 0;
+    max-width: none;
   }
 
   .overlay {
@@ -2194,6 +2430,19 @@ kbd {
     max-height: 58vh;
   }
 
+  .photo-nav {
+    width: 38px;
+    height: 38px;
+  }
+
+  .photo-nav--prev {
+    left: 16px;
+  }
+
+  .photo-nav--next {
+    right: 16px;
+  }
+
   .photo-meta {
     flex-direction: column;
     align-items: stretch;
@@ -2203,6 +2452,15 @@ kbd {
 
   .photo-actions .btn {
     flex: 1;
+  }
+
+  .photo-foot {
+    padding: 8px 14px 9px;
+  }
+
+  .photo-cue {
+    font-size: 8.5px;
+    letter-spacing: 0.1em;
   }
 
   .info-scroll {
@@ -2268,6 +2526,11 @@ kbd {
   .deck-tab {
     padding-top: 12px;
     padding-bottom: 12px;
+  }
+
+  .photo-nav {
+    width: 42px;
+    height: 42px;
   }
 
   .modal-close {
@@ -2336,6 +2599,7 @@ kbd {
   .now-name,
   .deck-row,
   .roll-shot.is-new,
+  .photo-frame img,
   .error-card,
   .stage-waiting,
   .photo-modal,

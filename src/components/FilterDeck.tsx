@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import type { Category, FilterDef } from '../types';
 import type { CategoryFilter } from '../hooks/useStudio';
 import { DEMO_H, DEMO_W, getDemoSource } from '../lib/demo';
@@ -32,6 +32,53 @@ function Thumb({ filter, index, fontsReady }: { filter: FilterDef; index: number
   return <canvas ref={ref} width={THUMB_W} height={THUMB_H} className="filter-thumb" aria-hidden="true" />;
 }
 
+interface Edges {
+  left: boolean;
+  right: boolean;
+}
+
+function readEdges(el: HTMLElement): Edges {
+  const max = el.scrollWidth - el.clientWidth;
+  if (max <= 1) return { left: false, right: false };
+  return { left: el.scrollLeft > 1, right: el.scrollLeft < max - 1 };
+}
+
+/** Tracks whether a horizontal scroller overflows and which edges have hidden content. */
+function useScrollEdges(ref: RefObject<HTMLElement | null>, watch: string) {
+  const [state, setState] = useState<{ edges: Edges; overflow: boolean }>({
+    edges: { left: false, right: false },
+    overflow: false,
+  });
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => {
+      const overflow = el.scrollWidth - el.clientWidth > 1;
+      const edges = readEdges(el);
+      setState((prev) =>
+        prev.overflow === overflow && prev.edges.left === edges.left && prev.edges.right === edges.right
+          ? prev
+          : { edges, overflow },
+      );
+    };
+    update();
+    el.addEventListener('scroll', update, { passive: true });
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => {
+      el.removeEventListener('scroll', update);
+      observer.disconnect();
+    };
+  }, [ref, watch]);
+
+  return state;
+}
+
+function fadeClasses(edges: Edges) {
+  return `${edges.left ? ' fade-left' : ''}${edges.right ? ' fade-right' : ''}`;
+}
+
 interface FilterDeckProps {
   filters: FilterDef[];
   visible: FilterDef[];
@@ -60,6 +107,9 @@ export function FilterDeck({
   onSelectCategory,
 }: FilterDeckProps) {
   const rowRef = useRef<HTMLDivElement>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const rowState = useScrollEdges(rowRef, `${category}:${visible.length}`);
+  const tabState = useScrollEdges(tabsRef, `${category}:${categories.length}`);
 
   // Keep the active card visible when changed by keyboard, click, or the demo reel.
   useEffect(() => {
@@ -76,7 +126,23 @@ export function FilterDeck({
     else if (right > viewRight) row.scrollTo({ left: right - row.clientWidth + 8, behavior });
   }, [activeId, category, reducedMotion]);
 
-  const scrollBy = (direction: 1 | -1) => {
+  // Keep the active category tab in view on narrow screens.
+  useEffect(() => {
+    const tabs = tabsRef.current;
+    if (!tabs) return;
+    const active = tabs.querySelector<HTMLElement>('.deck-tab.is-active');
+    if (!active) return;
+    const tabRect = active.getBoundingClientRect();
+    const viewRect = tabs.getBoundingClientRect();
+    const behavior: ScrollBehavior = reducedMotion ? 'auto' : 'smooth';
+    if (tabRect.left < viewRect.left) {
+      tabs.scrollBy({ left: tabRect.left - viewRect.left - 12, behavior });
+    } else if (tabRect.right > viewRect.right) {
+      tabs.scrollBy({ left: tabRect.right - viewRect.right + 12, behavior });
+    }
+  }, [category, reducedMotion]);
+
+  const scrollRow = (direction: 1 | -1) => {
     const row = rowRef.current;
     if (!row) return;
     row.scrollBy({
@@ -88,26 +154,33 @@ export function FilterDeck({
   return (
     <section className="deck" aria-label="Filter deck">
       <div className="deck-head">
-        <div className="deck-tabs" role="group" aria-label="Filter categories">
-          {categories.map((cat) => {
-            const active = category === cat.id;
-            const count = cat.id === 'all' ? filters.length : filters.filter((f) => f.category === cat.id).length;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                className={`deck-tab${active ? ' is-active' : ''}`}
-                aria-pressed={active}
-                onClick={(event) => {
-                  if (event.detail > 0) event.currentTarget.blur();
-                  onSelectCategory(cat.id);
-                }}
-              >
-                <span className="deck-tab-label">{cat.label}</span>
-                <span className="deck-tab-count">{count}</span>
-              </button>
-            );
-          })}
+        <div className="deck-tabs-wrap">
+          <div
+            ref={tabsRef}
+            className={`deck-tabs${fadeClasses(tabState.edges)}`}
+            role="group"
+            aria-label="Filter categories"
+          >
+            {categories.map((cat) => {
+              const active = category === cat.id;
+              const count = cat.id === 'all' ? filters.length : filters.filter((f) => f.category === cat.id).length;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  className={`deck-tab${active ? ' is-active' : ''}`}
+                  aria-pressed={active}
+                  onClick={(event) => {
+                    if (event.detail > 0) event.currentTarget.blur();
+                    onSelectCategory(cat.id);
+                  }}
+                >
+                  <span className="deck-tab-label">{cat.label}</span>
+                  <span className="deck-tab-count">{count}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
         <div className="deck-tools">
           <div className="intensity">
@@ -125,18 +198,26 @@ export function FilterDeck({
               onChange={(event) => onAmountChange(Number(event.target.value))}
               style={{ '--fill': `${amount}%` } as CSSProperties}
             />
-            <output htmlFor="intensity" className="intensity-value">
+            <button
+              type="button"
+              className="intensity-value"
+              disabled={amount === 100}
+              onClick={() => onAmountChange(100)}
+              title={amount === 100 ? undefined : 'Reset intensity to 100%'}
+              aria-label={amount === 100 ? 'Intensity 100%' : `Intensity ${amount}%. Reset to 100%`}
+            >
               {amount}%
-            </output>
+            </button>
           </div>
-          <div className="deck-arrows">
+          <div className={`deck-arrows${rowState.overflow ? '' : ' is-idle'}`} aria-hidden={rowState.overflow ? undefined : true}>
             <button
               type="button"
               className="round-btn"
               aria-label="Scroll filters left"
+              disabled={!rowState.edges.left}
               onClick={(event) => {
                 if (event.detail > 0) event.currentTarget.blur();
-                scrollBy(-1);
+                scrollRow(-1);
               }}
             >
               <ChevronLeftIcon size={15} />
@@ -145,9 +226,10 @@ export function FilterDeck({
               type="button"
               className="round-btn"
               aria-label="Scroll filters right"
+              disabled={!rowState.edges.right}
               onClick={(event) => {
                 if (event.detail > 0) event.currentTarget.blur();
-                scrollBy(1);
+                scrollRow(1);
               }}
             >
               <ChevronRightIcon size={15} />
@@ -156,7 +238,11 @@ export function FilterDeck({
         </div>
       </div>
 
-      <div className="deck-row" key={category} ref={rowRef}>
+      <div
+        className={`deck-row${fadeClasses(rowState.edges)}`}
+        key={category}
+        ref={rowRef}
+      >
         {visible.map((item) => {
           const globalIndex = filters.findIndex((f) => f.id === item.id);
           const active = item.id === activeId;
@@ -172,7 +258,12 @@ export function FilterDeck({
                 onSelectFilter(item.id);
               }}
             >
-              <Thumb filter={item} index={globalIndex} fontsReady={fontsReady} />
+              <span className="filter-thumb-wrap">
+                <Thumb filter={item} index={globalIndex} fontsReady={fontsReady} />
+                <span className="filter-num" aria-hidden="true">
+                  {String(globalIndex + 1).padStart(2, '0')}
+                </span>
+              </span>
               <span className="filter-card-meta">
                 <span className="filter-card-name">{item.name}</span>
               </span>

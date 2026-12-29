@@ -777,6 +777,18 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion, paused 
   const openShot = useCallback((id: string) => setOpenShotId(id), []);
   const closeShot = useCallback(() => setOpenShotId(null), []);
 
+  // Step through the roll in displayed order (newest first), wrapping at the ends.
+  const stepShot = useCallback((direction: 1 | -1) => {
+    setOpenShotId((current) => {
+      if (!current) return current;
+      const list = shotsRef.current;
+      if (list.length < 2) return current;
+      const index = list.findIndex((shot) => shot.id === current);
+      if (index === -1) return current;
+      return list[(index + direction + list.length) % list.length].id;
+    });
+  }, []);
+
   const deleteShot = useCallback(
     (id: string) => {
       const target = shotsRef.current.find((shot) => shot.id === id);
@@ -806,6 +818,10 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion, paused 
 
   const activeShot = useMemo(
     () => (openShotId ? shots.find((shot) => shot.id === openShotId) ?? null : null),
+    [openShotId, shots],
+  );
+  const activeShotIndex = useMemo(
+    () => (openShotId ? shots.findIndex((shot) => shot.id === openShotId) : -1),
     [openShotId, shots],
   );
 
@@ -844,8 +860,10 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion, paused 
     snap,
     shots,
     activeShot,
+    activeShotIndex,
     openShot,
     closeShot,
+    stepShot,
     deleteShot,
     flashKey,
     notice,
