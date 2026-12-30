@@ -1,5 +1,6 @@
 import type { FacePose, FilterDef, GestureSignals, Grade, HandPose, Landmark, Pt, RenderScene } from '../types';
 import { clamp, makeCanvas } from './draw';
+import { classifyHandSign, fingerScores } from './handSigns';
 
 export interface RenderOptions {
   W: number;
@@ -105,9 +106,8 @@ export function buildFacePose(
 }
 
 /**
- * Map normalized hand landmarks (21 points) into rendered-frame pixels and
- * estimate how open the palm is. Finger i counts as open when its tip sits
- * clearly farther from the wrist than its PIP joint.
+ * Map normalized hand landmarks (21 points) into rendered-frame pixels,
+ * score each finger's extension and classify the resulting hand sign.
  */
 export function buildHandPose(
   landmarks: Landmark[],
@@ -130,27 +130,15 @@ export function buildHandPose(
   const size = Math.max(span, dist(pts[0], pts[12]));
   if (size < W * 0.025) return null;
 
-  const finger = (tip: number, pip: number) => {
-    const dTip = dist(pts[tip], wrist);
-    const dPip = Math.max(1, dist(pts[pip], wrist));
-    return clamp((dTip / dPip - 1) / 0.22, 0, 1);
-  };
-  const thumb = (() => {
-    const dTip = dist(pts[4], wrist);
-    const dIp = Math.max(1, dist(pts[2], wrist));
-    return clamp((dTip / dIp - 1) / 0.2, 0, 1);
-  })();
-  const openPalm = clamp(
-    (thumb + finger(8, 6) + finger(12, 10) + finger(16, 14) + finger(20, 18)) / 5,
-    0,
-    1,
-  );
+  const fingers = fingerScores(pts);
+  const openPalm = clamp((fingers[0] + fingers[1] + fingers[2] + fingers[3] + fingers[4]) / 5, 0, 1);
+  const sign = classifyHandSign(fingers);
 
   const palm = {
     x: (pts[0].x + pts[5].x + pts[9].x + pts[13].x + pts[17].x) / 5,
     y: (pts[0].y + pts[5].y + pts[9].y + pts[13].y + pts[17].y) / 5,
   };
-  return { openPalm, palm, wrist, size, pts };
+  return { openPalm, fingers, sign, palm, wrist, size, pts };
 }
 
 /** Expression signals: blendshapes when available, landmark ratios otherwise. */

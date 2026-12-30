@@ -36,7 +36,7 @@ export function InfoModal({ onClose }: { onClose: () => void }) {
 
           <p className="info-lead">
             MUG is a camera studio that runs entirely in this browser tab. Turn on the camera and shoot with
-            seventeen looks — three even react to your smile, open mouth or raised palm — or let the demo reel
+            seventeen looks — three even react to your smile, open mouth or hand sign — or let the demo reel
             play first. The camera feed, the tracking and every photo you snap stay on your device — there is no
             server behind the curtain.
           </p>
@@ -48,8 +48,8 @@ export function InfoModal({ onClose }: { onClose: () => void }) {
                 <h3>Nothing is uploaded.</h3>
                 <p>
                   No servers, no accounts, no analytics. The tracking models ship with the site and run locally,
-                  so your camera feed never leaves this tab. Some looks read a smile, an open mouth or a raised
-                  hand — all on-device.
+                  so your camera feed never leaves this tab. Some looks read a smile, an open mouth or a hand
+                  sign — all on-device.
                 </p>
               </div>
             </article>

@@ -45,10 +45,17 @@ export interface GestureSignals {
   smile: number;
 }
 
+/** Finger patterns the hand look reacts to, or `none` when no sign is clear. */
+export type HandSign = 'palm' | 'peace' | 'rock' | 'thumbs-up' | 'point' | 'fist' | 'none';
+
 /** One tracked hand mapped into rendered-frame pixels. */
 export interface HandPose {
   /** 0..1 openness of the hand (1 = all fingers extended, palm to camera). */
   openPalm: number;
+  /** Per-finger extension 0..1, in order: thumb, index, middle, ring, pinky. */
+  fingers: [number, number, number, number, number];
+  /** Classified finger pattern for hand-reactive looks. */
+  sign: HandSign;
   /** Palm centre, wrist and a rough hand length in rendered px. */
   palm: Pt;
   wrist: Pt;

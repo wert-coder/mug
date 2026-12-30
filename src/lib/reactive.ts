@@ -1,7 +1,10 @@
-import type { RenderScene } from '../types';
+import type { HandSign, RenderScene } from '../types';
 import { clamp, randAt, smooth } from './draw';
 
-export type TriggerKind = 'jaw-drop' | 'smile' | 'palm';
+export type TriggerKind = 'jaw-drop' | 'smile';
+
+/** Hand signs the look can read, without the idle `none` state. */
+export type HandSignId = Exclude<HandSign, 'none'>;
 
 export interface TriggerOptions {
   kind: TriggerKind;
@@ -37,7 +40,6 @@ interface TriggerState {
 const states = new WeakMap<HTMLCanvasElement, Map<TriggerKind, TriggerState>>();
 
 function liveSignal(scene: RenderScene, kind: TriggerKind): number {
-  if (kind === 'palm') return scene.hand ? scene.hand.openPalm : 0;
   if (!scene.gesture) return 0;
   return kind === 'jaw-drop' ? scene.gesture.jawOpen : scene.gesture.smile;
 }
@@ -119,4 +121,141 @@ export function trigger(ctx: CanvasRenderingContext2D, scene: RenderScene, optio
 /** Small deterministic jitter that stays frozen at a given time. */
 export function wobble(t: number, seed = 1): number {
   return (randAt(seed, Math.floor(t * 14) % 97) - 0.5) * 2;
+}
+
+/* ------------------------------------------------------------------ */
+/* Hand sign gate — High Five                                          */
+/* ------------------------------------------------------------------ */
+
+export interface HandSignOptions {
+  /** Signs cycled on the demo ghost beat; the first is also the frozen still pose. */
+  order: HandSignId[];
+  /** Demo beat length in seconds (one sign per beat). */
+  beat?: number;
+  /** Seconds a live sign must stay steady before it locks. */
+  dwell?: number;
+  /** Grace period before a lost or unclear hand releases the locked sign. */
+  release?: number;
+}
+
+export interface HandSignFrame {
+  /** Active sign, or `none` when idle. */
+  sign: HandSign;
+  /** Smoothed 0..1 reaction level (fast attack, softer release). */
+  level: number;
+  /** Seconds since the active sign locked (or entered its demo beat). */
+  elapsed: number;
+  /** True while the locked sign is still being held. */
+  held: boolean;
+}
+
+interface HandSignState {
+  active: HandSign;
+  activeSince: number;
+  level: number;
+  lastT: number;
+  candidate: HandSignId | 'none';
+  candidateSince: number;
+  noneSince: number | null;
+  releasing: boolean;
+}
+
+const handStates = new WeakMap<HTMLCanvasElement, HandSignState>();
+
+/**
+ * Stateful gesture gate for the hand-sign look. Mirrors `trigger()`:
+ * - Still thumbnails and reduced-motion demo frames show the first sign frozen.
+ * - Camera off cycles through the sign order on a ghost beat.
+ * - Live locks a sign only after it holds steady for `dwell`; switching dips the
+ *   envelope so the new sign pops in fresh. Losing the hand releases after a
+ *   short grace period.
+ */
+export function handSignBeat(ctx: CanvasRenderingContext2D, scene: RenderScene, options: HandSignOptions): HandSignFrame {
+  const { order, beat = 1.9, dwell = 0.12, release = 0.2 } = options;
+  const t = scene.t;
+  const first = order[0] ?? 'palm';
+
+  if (scene.still || (!scene.live && scene.reducedMotion)) {
+    return { sign: first, level: 1, elapsed: 0.24, held: true };
+  }
+  if (scene.live && scene.reducedMotion) {
+    const s = scene.hand?.sign ?? 'none';
+    if (s === 'none') return { sign: 'none', level: 0, elapsed: 0, held: false };
+    return { sign: s, level: 1, elapsed: 0.24, held: true };
+  }
+  if (!scene.live) {
+    const cycle = beat * order.length;
+    const local = ((t % cycle) + cycle) % cycle;
+    const index = Math.min(order.length - 1, Math.floor(local / beat));
+    const inBeat = local - index * beat;
+    const rise = 0.18;
+    const hold = beat - 0.4;
+    const fall = 0.2;
+    let level = 0;
+    if (inBeat < rise) level = smooth(inBeat / rise);
+    else if (inBeat <= hold) level = 1;
+    else if (inBeat < hold + fall) level = 1 - smooth((inBeat - hold) / fall);
+    return { sign: order[index], level, elapsed: inBeat, held: level > 0 };
+  }
+
+  let st = handStates.get(ctx.canvas);
+  if (!st) {
+    st = {
+      active: 'none',
+      activeSince: t,
+      level: 0,
+      lastT: t,
+      candidate: 'none',
+      candidateSince: t,
+      noneSince: null,
+      releasing: false,
+    };
+    handStates.set(ctx.canvas, st);
+  }
+  const dt = clamp(t - st.lastT, 0, 0.1);
+  st.lastT = t;
+
+  const raw = scene.hand?.sign ?? 'none';
+  if (raw !== 'none') {
+    st.noneSince = null;
+    st.releasing = false;
+    if (raw === st.active) {
+      st.candidate = raw;
+      st.candidateSince = t;
+    } else {
+      if (st.candidate !== raw) {
+        st.candidate = raw;
+        st.candidateSince = t;
+      }
+      if (t - st.candidateSince >= dwell) {
+        st.active = raw;
+        st.activeSince = t;
+        st.level = Math.min(st.level, 0.25);
+      }
+    }
+  } else {
+    st.candidate = 'none';
+    if (st.active !== 'none') {
+      if (st.noneSince === null) st.noneSince = t;
+      if (t - st.noneSince >= release) st.releasing = true;
+    }
+  }
+
+  const target = st.active !== 'none' && !st.releasing ? 1 : 0;
+  const rate = target > st.level ? 12 : 5;
+  st.level += clamp(target - st.level, -rate * dt, rate * dt);
+  if (st.releasing && st.level <= 0.002) {
+    st.level = 0;
+    st.active = 'none';
+    st.releasing = false;
+    st.noneSince = null;
+  }
+
+  const held = st.active !== 'none' && !st.releasing;
+  return {
+    sign: st.active,
+    level: clamp(st.level, 0, 1),
+    elapsed: st.active === 'none' ? 0 : t - st.activeSince,
+    held,
+  };
 }
