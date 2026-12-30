@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="496" viewBox="0 0 1120 496" role="img" aria-labelledby="arch-title arch-desc">
+  <title id="arch-title">How a frame moves through MUG</title>
+  <desc id="arch-desc">Inputs from the camera or demo reel feed the face and hand trackers. renderScene draws the look on a Canvas 2D stage. A snap becomes a JPEG in the in-memory photo roll, then a Postcard Studio card or the original photo, then leaves only through the share sheet, clipboard or a download.</desc>
+  <defs>
+    <linearGradient id="arch-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1F181B"/>
+      <stop offset="1" stop-color="#151113"/>
+    </linearGradient>
+    <radialGradient id="arch-glowA" cx="4%" cy="0%" r="55%">
+      <stop offset="0" stop-color="#FF8763" stop-opacity="0.2"/>
+      <stop offset="1" stop-color="#FF8763" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="arch-glowB" cx="100%" cy="4%" r="50%">
+      <stop offset="0" stop-color="#CBB9F2" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#CBB9F2" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="arch-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#FAF2EA" opacity="0.055"/>
+    </pattern>
+    <marker id="arch-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+      <path d="M0 0 L10 5 L0 10 Z" fill="#AF9D95"/>
+    </marker>
+  </defs>
+
+  <!-- panel -->
+  <rect width="1120" height="496" rx="28" fill="url(#arch-bg)"/>
+  <rect width="1120" height="496" rx="28" fill="url(#arch-glowA)"/>
+  <rect width="1120" height="496" rx="28" fill="url(#arch-glowB)"/>
+  <rect x="14" y="14" width="1092" height="468" rx="20" fill="url(#arch-dots)"/>
+  <rect x="0.75" y="0.75" width="1118.5" height="494.5" rx="27.25" fill="none" stroke="#FAF2EA" stroke-opacity="0.11" stroke-width="1.5"/>
+
+  <!-- header -->
+  <g font-family="'SFMono-Regular', Menlo, Consolas, monospace" font-size="11.5" font-weight="500" letter-spacing="2.4">
+    <text x="30" y="39" fill="#FF9A76">HOW A FRAME MOVES</text>
+    <text x="1090" y="39" text-anchor="end" fill="#AF9D95" letter-spacing="1.8">EVERYTHING RUNS IN THE TAB</text>
+  </g>
+
+  <!-- ============ ROW 1 : inputs -> trackers -> render -> stage ============ -->
+  <!-- connectors -->
+  <g fill="none" stroke="#AF9D95" stroke-width="1.6" stroke-opacity="0.8" marker-end="url(#arch-arrow)">
+    <path d="M208 135 H232"/>
+    <path d="M470 135 H494"/>
+    <path d="M792 135 H816"/>
+  </g>
+
+  <!-- Box 1: Inputs -->
+  <rect x="28" y="58" width="176" height="154" rx="14" fill="#251E21" stroke="#FAF2EA" stroke-opacity="0.12"/>
+  <g font-family="'Avenir Next', 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="44" y="84" font-size="14.5" font-weight="600" fill="#FAF2EA">Inputs</text>
+    <rect x="40" y="96" width="152" height="46" rx="10" fill="#2F262A" stroke="#FAF2EA" stroke-opacity="0.08"/>
+    <text x="52" y="115" font-size="12" font-weight="600" fill="#FAF2EA">Camera</text>
+    <text x="52" y="131" font-family="'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.4" fill="#AF9D95">getUserMedia · 720p</text>
+    <rect x="40" y="150" width="152" height="46" rx="10" fill="#2F262A" stroke="#FAF2EA" stroke-opacity="0.08"/>
+    <text x="52" y="169" font-size="12" font-weight="600" fill="#FAF2EA">Demo reel</text>
+    <text x="52" y="185" font-family="'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.4" fill="#AF9D95">canvas + 478 landmarks</text>
+  </g>
+
+  <!-- Box 2: Trackers -->
+  <rect x="236" y="58" width="230" height="154" rx="14" fill="#251E21" stroke="#FAF2EA" stroke-opacity="0.12"/>
+  <g font-family="'Avenir Next', 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="252" y="84" font-size="14.5" font-weight="600" fill="#FAF2EA">Trackers</text>
+    <text x="450" y="84" text-anchor="end" font-family="'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.2" fill="#FF9A76">lazy · on-device</text>
+    <rect x="248" y="96" width="206" height="46" rx="10" fill="#2F262A" stroke="#FAF2EA" stroke-opacity="0.08"/>
+    <text x="260" y="115" font-size="12" font-weight="600" fill="#FAF2EA">Face Landmarker</text>
+    <text x="260" y="131" font-family="'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.4" fill="#AF9D95">points + blendshapes · ~24 fps</text>
+    <rect x="248" y="150" width="206" height="46" rx="10" fill="#2F262A" stroke="#FAF2EA" stroke-opacity="0.08"/>
+    <text x="260" y="169" font-size="12" font-weight="600" fill="#FAF2EA">Hand Landmarker</text>
+    <text x="260" y="185" font-family="'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.4" fill="#AF9D95">High Five live only · ~12 fps</text>
+  </g>
+
+  <!-- Box 3: renderScene -->
+  <rect x="498" y="58" width="290" height="154" rx="14" fill="#251E21" stroke="#FAF2EA" stroke-opacity="0.12"/>
+  <g font-family="'Avenir Next', 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="514" y="84" font-size="14.5" font-weight="600" fill="#FAF2EA">renderScene()</text>
+    <text x="772" y="84" text-anchor="end" font-family="'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.2" fill="#AF9D95">Canvas 2D</text>
+  </g>
+  <g font-family="'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.9" fill="#D8C9C0">
+    <rect x="515" y="103" width="6" height="6" rx="1.5" fill="#FF9A76"/>
+    <text x="530" y="110">cover crop · mirror · grade</text>
+    <rect x="515" y="125" width="6" height="6" rx="1.5" fill="#FFD59E"/>
+    <text x="530" y="132">graded base copy (needsBase)</text>
+    <rect x="515" y="147" width="6" height="6" rx="1.5" fill="#CBB9F2"/>
+    <text x="530" y="154">glow → look.draw(ctx, scene)</text>
+    <rect x="515" y="169" width="6" height="6" rx="1.5" fill="#BFE6B4"/>
+    <text x="530" y="176" fill="#BFE6B4">trigger(): live signal or ghost beat</text>
+  </g>
+
+  <!-- Box 4: Stage -->
+  <rect x="820" y="58" width="272" height="154" rx="14" fill="#251E21" stroke="#FAF2EA" stroke-opacity="0.12"/>
+  <g font-family="'Avenir Next', 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="836" y="84" font-size="14.5" font-weight="600" fill="#FAF2EA">Stage canvas</text>
+    <text x="1076" y="84" text-anchor="end" font-family="'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.2" fill="#AF9D95">rAF loop</text>
+  </g>
+  <g font-family="'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.9" fill="#D8C9C0">
+    <rect x="837" y="103" width="6" height="6" rx="1.5" fill="#86E5F4"/>
+    <text x="852" y="110">1280×720 · 1080×1350 compact</text>
+    <rect x="837" y="125" width="6" height="6" rx="1.5" fill="#FFB5D0"/>
+    <text x="852" y="132">180 ms dissolve between looks</text>
+    <rect x="837" y="147" width="6" height="6" rx="1.5" fill="#FF8763"/>
+    <text x="852" y="154">thumbnails 288×360, frozen pose</text>
+    <rect x="837" y="169" width="6" height="6" rx="1.5" fill="#BFE6B4"/>
+    <text x="852" y="176">reduced motion freezes time</text>
+  </g>
+
+  <!-- wrap connector from Stage down and across to Snap -->
+  <text x="946" y="235" text-anchor="end" font-family="'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.2" fill="#AF9D95">snap · JPEG 0.93</text>
+  <path d="M956 212 V238 Q956 248 946 248 H24 Q14 248 14 258 V352 Q14 362 24 362 H28" fill="none" stroke="#AF9D95" stroke-width="1.6" stroke-opacity="0.8" marker-end="url(#arch-arrow)"/>
+
+  <!-- ============ ROW 2 : snap -> roll -> postcard studio -> share ============ -->
+  <g fill="none" stroke="#AF9D95" stroke-width="1.6" stroke-opacity="0.8" marker-end="url(#arch-arrow)">
+    <path d="M234 362 H278"/>
+    <path d="M492 362 H532"/>
+    <path d="M826 362 H866"/>
+  </g>
+
+  <!-- Box 5: Snap -->
+  <rect x="28" y="288" width="206" height="148" rx="14" fill="#251E21" stroke="#FAF2EA" stroke-opacity="0.12"/>
+  <g font-family="'Avenir Next', 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="44" y="315" font-size="14.5" font-weight="600" fill="#FAF2EA">Snap</text>
+  </g>
+  <g font-family="'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.9" fill="#D8C9C0">
+    <rect x="45" y="334" width="6" height="6" rx="1.5" fill="#FF9A76"/>
+    <text x="60" y="341">toBlob → JPEG 0.93</text>
+    <rect x="45" y="356" width="6" height="6" rx="1.5" fill="#FFD59E"/>
+    <text x="60" y="363">flash + shutter tick</text>
+    <rect x="45" y="378" width="6" height="6" rx="1.5" fill="#CBB9F2"/>
+    <text x="60" y="385">350 ms snap lockout</text>
+  </g>
+
+  <!-- Box 6: Roll -->
+  <rect x="282" y="288" width="210" height="148" rx="14" fill="#251E21" stroke="#FAF2EA" stroke-opacity="0.12"/>
+  <g font-family="'Avenir Next', 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="298" y="315" font-size="14.5" font-weight="600" fill="#FAF2EA">Photo roll</text>
+    <text x="476" y="315" text-anchor="end" font-family="'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.2" fill="#FF9A76">in memory</text>
+  </g>
+  <g font-family="'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.9" fill="#D8C9C0">
+    <rect x="299" y="334" width="6" height="6" rx="1.5" fill="#FF9A76"/>
+    <text x="314" y="341">up to 30 shots, newest first</text>
+    <rect x="299" y="356" width="6" height="6" rx="1.5" fill="#FFD59E"/>
+    <text x="314" y="363">object URLs, gone on refresh</text>
+    <rect x="299" y="378" width="6" height="6" rx="1.5" fill="#CBB9F2"/>
+    <text x="314" y="385">view · download · delete</text>
+  </g>
+
+  <!-- Box 7: Postcard Studio -->
+  <rect x="536" y="288" width="290" height="148" rx="14" fill="#251E21" stroke="#FAF2EA" stroke-opacity="0.12"/>
+  <g font-family="'Avenir Next', 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="552" y="315" font-size="14.5" font-weight="600" fill="#FAF2EA">Postcard Studio</text>
+    <text x="810" y="315" text-anchor="end" font-family="'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.2" fill="#AF9D95">Canvas 2D</text>
+  </g>
+  <g font-family="'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.9" fill="#D8C9C0">
+    <rect x="553" y="334" width="6" height="6" rx="1.5" fill="#FF9A76"/>
+    <text x="568" y="341">Postcard · Polaroid · Showbill</text>
+    <rect x="553" y="356" width="6" height="6" rx="1.5" fill="#FFD59E"/>
+    <text x="568" y="363">1080×1350 PNG + 64-char note</text>
+    <rect x="553" y="378" width="6" height="6" rx="1.5" fill="#CBB9F2"/>
+    <text x="568" y="385">Just snap sends original JPEG</text>
+  </g>
+
+  <!-- Box 8: Share / copy / save -->
+  <rect x="870" y="288" width="222" height="148" rx="14" fill="#251E21" stroke="#FAF2EA" stroke-opacity="0.12"/>
+  <g font-family="'Avenir Next', 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="886" y="315" font-size="14.5" font-weight="600" fill="#FAF2EA">Share, copy, save</text>
+  </g>
+  <g font-family="'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.9" fill="#D8C9C0">
+    <rect x="887" y="334" width="6" height="6" rx="1.5" fill="#FF9A76"/>
+    <text x="902" y="341">Web Share API, image file</text>
+    <rect x="887" y="356" width="6" height="6" rx="1.5" fill="#FFD59E"/>
+    <text x="902" y="363">copy PNG · fallback = save</text>
+    <rect x="887" y="378" width="6" height="6" rx="1.5" fill="#CBB9F2"/>
+    <text x="902" y="385">file leaves only on click</text>
+  </g>
+
+  <!-- footer -->
+  <line x1="30" y1="452" x2="1090" y2="452" stroke="#FAF2EA" stroke-opacity="0.09"/>
+  <g transform="translate(28 463)" fill="none" stroke="#BFE6B4" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="0" y="5" width="10" height="7.5" rx="1.6"/>
+    <path d="M2.6 5V3.2a2.4 2.4 0 0 1 4.8 0V5"/>
+  </g>
+  <text x="47" y="474" font-family="'Avenir Next', 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#D8C9C0">Camera frames, landmarks, blendshapes and photos stay in the tab. No uploads, no backend.</text>
+  <text x="1090" y="474" text-anchor="end" font-family="'SFMono-Regular', Menlo, Consolas, monospace" font-size="9.5" fill="#AF9D95">models served from this site</text>
+</svg>
