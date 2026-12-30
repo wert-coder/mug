@@ -102,6 +102,7 @@ export function Stage({
       statusText = 'Filters on · face tracking off';
     } else {
       statusText = faceFound ? 'Face locked' : 'Find your face in frame';
+      if (filter.gestureHint) statusText = `${statusText} · ${filter.gestureHint}`;
     }
   } else if (requesting) {
     chipTone = 'amber';

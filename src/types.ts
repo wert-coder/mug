@@ -37,6 +37,26 @@ export interface FacePose {
   faceH: number;
 }
 
+/** Smoothed 0..1 expression signals derived from blendshapes (or landmarks). */
+export interface GestureSignals {
+  /** Open-mouth estimate: blendshape `jawOpen` or mouth-gap fallback. */
+  jawOpen: number;
+  /** Smile estimate: mean `mouthSmileLeft/Right` or corner-width fallback. */
+  smile: number;
+}
+
+/** One tracked hand mapped into rendered-frame pixels. */
+export interface HandPose {
+  /** 0..1 openness of the hand (1 = all fingers extended, palm to camera). */
+  openPalm: number;
+  /** Palm centre, wrist and a rough hand length in rendered px. */
+  palm: Pt;
+  wrist: Pt;
+  size: number;
+  /** All 21 hand landmarks in rendered px. */
+  pts: Pt[];
+}
+
 export interface RenderScene {
   W: number;
   H: number;
@@ -51,6 +71,16 @@ export interface RenderScene {
    * Only available when the filter opts in with `needsBase`.
    */
   base: HTMLCanvasElement | null;
+  /** Expression signals for reactive looks; null when no face is tracked. */
+  gesture: GestureSignals | null;
+  /** Tracked hand in rendered px; null when none is visible. */
+  hand: HandPose | null;
+  /** True while rendering the live camera feed (false for demo / thumbnails). */
+  live: boolean;
+  /** True for single-shot deck thumbnails, where reactive looks show their pose. */
+  still: boolean;
+  /** True when the visitor asked for reduced motion (freeze reactive poses). */
+  reducedMotion: boolean;
 }
 
 export interface FilterDef {
@@ -72,6 +102,10 @@ export interface FilterDef {
   };
   /** Copy the graded frame into `scene.base` so the filter can sample or distort it. */
   needsBase?: boolean;
+  /** Live trigger hint shown in the stage strip while the camera is on. */
+  gestureHint?: string;
+  /** Load the hand landmarker and track a hand for this look. */
+  needsHands?: boolean;
   draw: (ctx: CanvasRenderingContext2D, scene: RenderScene) => void;
 }
 

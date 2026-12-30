@@ -1,4 +1,4 @@
-import type { FacePose, FilterDef, Grade, Landmark, Pt, RenderScene } from '../types';
+import type { FacePose, FilterDef, GestureSignals, Grade, HandPose, Landmark, Pt, RenderScene } from '../types';
 import { clamp, makeCanvas } from './draw';
 
 export interface RenderOptions {
@@ -10,6 +10,16 @@ export interface RenderOptions {
   time: number;
   focusX?: number;
   focusY?: number;
+  /** True for the live camera feed (enables real gesture signals). */
+  live?: boolean;
+  /** True for a single still frame (deck thumbnails show reactive looks triggered). */
+  still?: boolean;
+  /** Freeze reactive poses when the visitor prefers reduced motion. */
+  reducedMotion?: boolean;
+  /** Face blendshape scores for the detected face, when the tracker provides them. */
+  blendshapes?: Record<string, number> | null;
+  /** Normalized hand landmarks in source space, when a hand is tracked. */
+  handLandmarks?: Landmark[] | null;
 }
 
 interface Crop {
@@ -91,6 +101,78 @@ export function buildFacePose(
     cheekR,
     faceW: dist(pts[234], pts[454]) || eyeDist * 2.3,
     faceH: dist(pts[10], pts[152]) || eyeDist * 4,
+  };
+}
+
+/**
+ * Map normalized hand landmarks (21 points) into rendered-frame pixels and
+ * estimate how open the palm is. Finger i counts as open when its tip sits
+ * clearly farther from the wrist than its PIP joint.
+ */
+export function buildHandPose(
+  landmarks: Landmark[],
+  srcW: number,
+  srcH: number,
+  crop: Crop,
+  W: number,
+  mirror: boolean,
+): HandPose | null {
+  if (landmarks.length < 21) return null;
+  const pts: Pt[] = new Array(21);
+  for (let i = 0; i < 21; i++) {
+    const lm = landmarks[i];
+    let x = (lm.x * srcW - crop.sx) * crop.k;
+    if (mirror) x = W - x;
+    pts[i] = { x, y: (lm.y * srcH - crop.sy) * crop.k };
+  }
+  const wrist = pts[0];
+  const span = dist(pts[0], pts[9]) * 2.1;
+  const size = Math.max(span, dist(pts[0], pts[12]));
+  if (size < W * 0.025) return null;
+
+  const finger = (tip: number, pip: number) => {
+    const dTip = dist(pts[tip], wrist);
+    const dPip = Math.max(1, dist(pts[pip], wrist));
+    return clamp((dTip / dPip - 1) / 0.22, 0, 1);
+  };
+  const thumb = (() => {
+    const dTip = dist(pts[4], wrist);
+    const dIp = Math.max(1, dist(pts[2], wrist));
+    return clamp((dTip / dIp - 1) / 0.2, 0, 1);
+  })();
+  const openPalm = clamp(
+    (thumb + finger(8, 6) + finger(12, 10) + finger(16, 14) + finger(20, 18)) / 5,
+    0,
+    1,
+  );
+
+  const palm = {
+    x: (pts[0].x + pts[5].x + pts[9].x + pts[13].x + pts[17].x) / 5,
+    y: (pts[0].y + pts[5].y + pts[9].y + pts[13].y + pts[17].y) / 5,
+  };
+  return { openPalm, palm, wrist, size, pts };
+}
+
+/** Expression signals: blendshapes when available, landmark ratios otherwise. */
+export function buildGesture(face: FacePose | null, blendshapes?: Record<string, number> | null): GestureSignals | null {
+  if (!face) return null;
+  if (blendshapes && typeof blendshapes.jawOpen === 'number') {
+    return {
+      jawOpen: clamp(blendshapes.jawOpen, 0, 1),
+      smile: clamp(
+        ((blendshapes.mouthSmileLeft ?? blendshapes.mouthSmileRight ?? 0) +
+          (blendshapes.mouthSmileRight ?? blendshapes.mouthSmileLeft ?? 0)) /
+          2,
+        0,
+        1,
+      ),
+    };
+  }
+  const gap = dist(face.pts[13], face.pts[14]) / face.eyeDist;
+  const corners = dist(face.pts[61], face.pts[291]) / face.eyeDist;
+  return {
+    jawOpen: clamp((gap - 0.06) / 0.24, 0, 1),
+    smile: clamp((corners - 0.86) / 0.34, 0, 1),
   };
 }
 
@@ -206,6 +288,8 @@ export function renderScene(
   }
 
   const face = landmarks ? buildFacePose(landmarks, srcW, srcH, crop, W, mirror) : null;
+  const gesture = buildGesture(face, opts.blendshapes ?? null);
+  const hand = opts.handLandmarks ? buildHandPose(opts.handLandmarks, srcW, srcH, crop, W, mirror) : null;
   const scene: RenderScene = {
     W,
     H,
@@ -214,6 +298,11 @@ export function renderScene(
     scale: W / 1280,
     face,
     base,
+    gesture,
+    hand,
+    live: opts.live === true,
+    still: opts.still === true,
+    reducedMotion: opts.reducedMotion === true,
   };
 
   if (amount > 0.001) {
@@ -243,5 +332,7 @@ export function renderThumb(
     time: opts.time,
     focusX: opts.focusX ?? 0.6,
     focusY: opts.focusY ?? 0.5,
+    live: false,
+    still: true,
   });
 }

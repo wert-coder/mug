@@ -2,6 +2,12 @@ import type { Landmark } from '../types';
 
 type FaceLandmarkerInstance = import('@mediapipe/tasks-vision').FaceLandmarker;
 
+export interface FaceFrame {
+  landmarks: Landmark[];
+  /** MediaPipe blendshape scores keyed by category name (jawOpen, mouthSmileLeft, …). */
+  blendshapes: Record<string, number> | null;
+}
+
 const WASM_PATH = `${import.meta.env.BASE_URL}mediapipe/wasm`;
 const MODEL_PATH = `${import.meta.env.BASE_URL}mediapipe/face_landmarker.task`;
 
@@ -23,7 +29,7 @@ export function loadTracker(): Promise<FaceLandmarkerInstance> {
     const shared = {
       runningMode: 'VIDEO' as const,
       numFaces: 1,
-      outputFaceBlendshapes: false,
+      outputFaceBlendshapes: true,
       outputFacialTransformationMatrixes: false,
       minFaceDetectionConfidence: 0.5,
       minFacePresenceConfidence: 0.5,
@@ -59,10 +65,10 @@ export function isTrackerReady() {
 
 /**
  * Runs one video frame through the loaded landmarker. Returns normalized
- * landmarks (x/y in 0..1 of the source video) or null when no face is found.
- * Throws if the landmarker instance rejects the frame.
+ * landmarks (x/y in 0..1 of the source video) plus blendshape scores, or null
+ * when no face is found. Throws if the landmarker instance rejects the frame.
  */
-export function detectFace(video: HTMLVideoElement, timestampMs: number): Landmark[] | null {
+export function detectFace(video: HTMLVideoElement, timestampMs: number): FaceFrame | null {
   if (!instance) return null;
   if (video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) return null;
 
@@ -73,5 +79,16 @@ export function detectFace(video: HTMLVideoElement, timestampMs: number): Landma
   const result = instance.detectForVideo(video, ts);
   const face = result.faceLandmarks?.[0];
   if (!face || face.length === 0) return null;
-  return face.map((p) => ({ x: p.x, y: p.y, z: p.z }));
+  const categories = result.faceBlendshapes?.[0]?.categories;
+  let blendshapes: Record<string, number> | null = null;
+  if (categories && categories.length > 0) {
+    blendshapes = {};
+    for (const c of categories) {
+      if (c.categoryName) blendshapes[c.categoryName] = c.score;
+    }
+  }
+  return {
+    landmarks: face.map((p) => ({ x: p.x, y: p.y, z: p.z })),
+    blendshapes,
+  };
 }

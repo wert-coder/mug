@@ -36,8 +36,9 @@ export function InfoModal({ onClose }: { onClose: () => void }) {
 
           <p className="info-lead">
             MUG is a camera studio that runs entirely in this browser tab. Turn on the camera and shoot with
-            thirteen looks, or let the demo reel play first. The camera feed, the face tracking and every photo
-            you snap stay on your device — there is no server behind the curtain.
+            seventeen looks — three even react to your smile, open mouth or raised palm — or let the demo reel
+            play first. The camera feed, the tracking and every photo you snap stay on your device — there is no
+            server behind the curtain.
           </p>
 
           <div className="info-points">
@@ -46,8 +47,9 @@ export function InfoModal({ onClose }: { onClose: () => void }) {
               <div>
                 <h3>Nothing is uploaded.</h3>
                 <p>
-                  No servers, no accounts, no analytics. The face-tracking model ships with the site and runs
-                  locally, so your camera feed never leaves this tab.
+                  No servers, no accounts, no analytics. The tracking models ship with the site and run locally,
+                  so your camera feed never leaves this tab. Some looks read a smile, an open mouth or a raised
+                  hand — all on-device.
                 </p>
               </div>
             </article>
@@ -78,7 +80,7 @@ export function InfoModal({ onClose }: { onClose: () => void }) {
               <h3 id="look-guide-title" className="mono-eyebrow">
                 THE LOOKS
               </h3>
-              <span className="look-guide-count">13 looks · 6 moods</span>
+              <span className="look-guide-count">{FILTERS.length} looks · 6 moods</span>
             </div>
             <ol className="look-guide-list">
               {FILTERS.map((filter, index) => (
@@ -141,8 +143,9 @@ export function InfoModal({ onClose }: { onClose: () => void }) {
           </div>
 
           <p className="info-fine">
-            Built with Canvas 2D and MediaPipe Face Landmarker (Apache-2.0). Type set in Bricolage Grotesque,
-            Instrument Serif and DM Mono. Best with one face, decent front lighting, and a little patience.
+            Built with Canvas 2D and MediaPipe Face + Hand Landmarker (Apache-2.0). Type set in Bricolage
+            Grotesque, Instrument Serif and DM Mono. Best with one face, decent front lighting, and a little
+            patience.
           </p>
 
           <div className="info-footer">

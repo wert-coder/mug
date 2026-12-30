@@ -5,6 +5,7 @@ import { DEMO_H, DEMO_W, getDemoSource } from '../lib/demo';
 import { CATEGORIES, FILTERS } from '../lib/filters';
 import { renderScene } from '../lib/renderer';
 import { playShutter, playTick } from '../lib/sound';
+import { detectHand, loadHandTracker } from '../lib/handTracker';
 import { detectFace, loadTracker } from '../lib/tracker';
 
 export type CameraState = 'off' | 'requesting' | 'on' | 'denied' | 'error';
@@ -174,9 +175,19 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion, paused 
   const trackerStatusRef = useRef<TrackerStatus>('idle');
   const trackerLoadingRef = useRef(false);
   const lastLandmarksRef = useRef<Landmark[] | null>(null);
+  const lastBlendshapesRef = useRef<Record<string, number> | null>(null);
   const lastDetectRef = useRef(0);
   const missesRef = useRef(0);
   const faceFoundRef = useRef(false);
+
+  /* --------------------------- hand tracker --------------------------- */
+  const handReadyRef = useRef(false);
+  const handLoadingRef = useRef(false);
+  const handFailedRef = useRef(false);
+  const lastHandRef = useRef<Landmark[] | null>(null);
+  const lastHandDetectRef = useRef(0);
+  const handMissesRef = useRef(0);
+  const handWarnRef = useRef(0);
 
   /* ------------------------------ shots ------------------------------ */
   const [shots, setShots] = useState<Shot[]>([]);
@@ -410,6 +421,23 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion, paused 
       });
   }, []);
 
+  const ensureHandTracker = useCallback(() => {
+    if (handReadyRef.current || handLoadingRef.current || handFailedRef.current) return;
+    handLoadingRef.current = true;
+    loadHandTracker()
+      .then(() => {
+        handLoadingRef.current = false;
+        handReadyRef.current = true;
+      })
+      .catch((err) => {
+        // Don't retry on every frame; one warning and the look falls back
+        // to its idle state for the rest of the session.
+        handLoadingRef.current = false;
+        handFailedRef.current = true;
+        console.warn('MUG: hand tracker unavailable.', err);
+      });
+  }, []);
+
   const refreshDevices = useCallback(async () => {
     try {
       const md = navigator.mediaDevices;
@@ -428,6 +456,9 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion, paused 
       const video = videoRef.current;
       if (video && video.srcObject === stream) video.srcObject = null;
       lastLandmarksRef.current = null;
+      lastBlendshapesRef.current = null;
+      lastHandRef.current = null;
+      handMissesRef.current = 0;
       missesRef.current = 0;
       faceFoundRef.current = false;
       setFaceFound(false);
@@ -489,6 +520,9 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion, paused 
         const video = videoRef.current;
         if (video) video.srcObject = null;
         lastLandmarksRef.current = null;
+        lastBlendshapesRef.current = null;
+        lastHandRef.current = null;
+        handMissesRef.current = 0;
         missesRef.current = 0;
         faceFoundRef.current = false;
         setFaceFound(false);
@@ -540,6 +574,9 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion, paused 
       }
 
       lastLandmarksRef.current = null;
+      lastBlendshapesRef.current = null;
+      lastHandRef.current = null;
+      handMissesRef.current = 0;
       missesRef.current = 0;
       lastDetectRef.current = 0;
       faceFoundRef.current = false;
@@ -563,6 +600,9 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion, paused 
       video.srcObject = null;
     }
     lastLandmarksRef.current = null;
+    lastBlendshapesRef.current = null;
+    lastHandRef.current = null;
+    handMissesRef.current = 0;
     missesRef.current = 0;
     faceFoundRef.current = false;
     setFaceFound(false);
@@ -659,20 +699,48 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion, paused 
             try {
               const found = detectFace(video, now);
               if (found) {
-                lastLandmarksRef.current = found;
+                lastLandmarksRef.current = found.landmarks;
+                lastBlendshapesRef.current = found.blendshapes;
                 missesRef.current = 0;
               } else {
                 missesRef.current++;
-                if (missesRef.current >= 2) lastLandmarksRef.current = null;
+                if (missesRef.current >= 2) {
+                  lastLandmarksRef.current = null;
+                  lastBlendshapesRef.current = null;
+                }
               }
             } catch (err) {
               console.warn('MUG: face detection failed; continuing without tracking.', err);
               lastLandmarksRef.current = null;
+              lastBlendshapesRef.current = null;
               missesRef.current = 0;
               faceFoundRef.current = false;
               setFaceFound(false);
               trackerStatusRef.current = 'error';
               setTrackerStatus('error');
+            }
+          }
+
+          // Hand tracking is lazy: only looks that react to a palm pay for it.
+          const wantsHands = currentFilter.needsHands === true;
+          if (wantsHands) ensureHandTracker();
+          if (wantsHands && handReadyRef.current && now - lastHandDetectRef.current >= 84) {
+            lastHandDetectRef.current = now;
+            try {
+              const hand = detectHand(video, now);
+              if (hand) {
+                lastHandRef.current = hand;
+                handMissesRef.current = 0;
+              } else if (++handMissesRef.current >= 2) {
+                lastHandRef.current = null;
+              }
+            } catch (err) {
+              lastHandRef.current = null;
+              handMissesRef.current = 0;
+              if (now - handWarnRef.current > 4000) {
+                handWarnRef.current = now;
+                console.warn('MUG: hand detection failed; continuing without it.', err);
+              }
             }
           }
 
@@ -684,6 +752,10 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion, paused 
             time: drawTime,
             focusX: 0.5,
             focusY: 0.5,
+            live: true,
+            reducedMotion: rm,
+            blendshapes: lastBlendshapesRef.current,
+            handLandmarks: wantsHands ? lastHandRef.current : null,
           });
 
           const found = lastLandmarksRef.current !== null && trackerStatusRef.current === 'ready';
@@ -701,6 +773,8 @@ export function useStudio({ canvasRef, videoRef, compact, reducedMotion, paused 
             time: drawTime,
             focusX: compactRef.current ? 0.7 : 0.5,
             focusY: 0.5,
+            live: false,
+            reducedMotion: rm,
           });
         }
 

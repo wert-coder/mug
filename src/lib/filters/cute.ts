@@ -1,4 +1,5 @@
 import type { FilterDef } from '../../types';
+import { sayCheese } from './sayCheese';
 import { TAU, starPath } from '../draw';
 import { baseInRect, bloom, inMappedRect } from '../fx';
 import {
@@ -664,4 +665,4 @@ const bearHug: FilterDef = {
   },
 };
 
-export const CUTE_FILTERS: FilterDef[] = [doodleBug, bearHug];
+export const CUTE_FILTERS: FilterDef[] = [doodleBug, bearHug, sayCheese];

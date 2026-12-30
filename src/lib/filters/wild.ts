@@ -1,4 +1,6 @@
 import type { FilterDef } from '../../types';
+import { rippleRoom } from './rippleRoom';
+import { mindBlown } from './mindBlown';
 import { TAU, fillStar, sparkle } from '../draw';
 import { bloom, chromaSplit, sphere } from '../fx';
 import {
@@ -800,4 +802,4 @@ const royalMess: FilterDef = {
   },
 };
 
-export const WILD_FILTERS: FilterDef[] = [paperRiot, cosmicKid, royalMess];
+export const WILD_FILTERS: FilterDef[] = [paperRiot, cosmicKid, royalMess, rippleRoom, mindBlown];

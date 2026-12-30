@@ -1,4 +1,5 @@
 import type { FilterDef } from '../../types';
+import { highFive } from './highFive';
 import {
   clamp,
   drawGrain,
@@ -497,4 +498,4 @@ const staticFm: FilterDef = {
   },
 };
 
-export const COOL_FILTERS: FilterDef[] = [neonArcade, staticFm];
+export const COOL_FILTERS: FilterDef[] = [neonArcade, staticFm, highFive];

@@ -2,7 +2,7 @@
 
 Planning artifact written before implementation, on branch `feat/design-rework`.
 It audits the current build, sets one design direction, specifies every screen
-and every animation, and briefs the remake of the 13 looks.
+and every animation, and briefs the remake of the original 13 looks.
 
 > **Update — Soft Studio (branch `feat/soft-share`).** The original “Night
 > Studio” direction below is kept as the record of the first rework. A later
@@ -11,6 +11,16 @@ and every animation, and briefs the remake of the 13 looks.
 > voice, §4.9 for the delete confirmation, §4.10 for Postcard Studio sharing
 > and §5 rows 19–24 for the new motion. Where the older sections conflict with
 > §2.7, §2.7 wins.
+>
+> **Update — Reactive looks (branch `feat/reactive-looks`).** The deck now
+> holds **17 looks** across six moods — Clean 1, Dreamy 2, Retro 3, Wild 5,
+> Cute 3, Cool 3. Four looks were added: Ripple Room (Wild, non-reactive
+> sunlit pool-water warp), Mind Blown (Wild, jaw-drop), Say Cheese (Cute,
+> smile) and High Five (Cool, open palm with on-demand hand tracking). See
+> §4.11 for the reactive-look contract, hand tracking and privacy/model notes,
+> §5 rows 25–28 for motion and reduced motion, and §6 for all 17 look briefs
+> (new looks at #10, #11, #14 and #17). Where earlier sections conflict with
+> §4.11, §4.11 wins.
 
 ---
 
@@ -39,7 +49,7 @@ Functional strengths worth keeping: the two-column studio layout (stage + inspec
 - Looping animations: `pulse-dot` (scale pulse on 2 status dots), `spin` spinner, `name-in` (6px rise + fade), `roll-in` (6px + `scale(.96)`), `overlay-in`/`modal-in`, toast translate, `shutter-flash` 500ms.
 - Motion cues are missing where they matter: no feedback for filter change (only a replay of the name), no pacing cue for the 5.2s auto-advance, no capture-to-roll handoff, no live face-lock acknowledgement, no camera start/stop transition, instant card swaps when category changes, and no reduced-motion alternative for most of the above beyond a blanket block.
 
-### 1.3 The 13 looks (before)
+### 1.3 The original 13 looks (before)
 
 Live renders show a coherent but heavy-handed set: every look is the same blue-violet
 illustrated demo backdrop (sky gradient, pink arch, checkerboard patch, lime squiggle,
@@ -48,7 +58,7 @@ stars) with orange subject, then a pile of overlays.
 - **Systemic:** the demo source itself bakes in decorative props (checkerboard, squiggle, star, arch) that bleed through 11 of 13 filters; 10 of 13 end up blue-violet + orange; nearly every look stamps extra lettering or badges (“GOLDEN HOUR”, “DISCO NAP”, “FLOWER POWER”, “RIOT!”, “ROYAL MESS”, “c’est magnifique”, “meow!”, “HUD” readouts); most looks add 8–15 sticker elements (sparkles, stars, squiggles, hearts, floating flowers) with no focal hierarchy; frames, ribbons, torn edges and thick outlines stack on top of each other; several optics (bloom, rays, washes) are barely visible under the sticker layer.
 - **Per look:** strongest raw ideas are Film Club (real gate), Doodle Bug (notebook print), Royal Mess (powdered wig + crown), Paper Riot (riso cut-paper burst), Cloud Nine (cloud bank), Cosmic Kid (space wash + helmet), Static FM / Neon Arcade (frame re-slicing). Weakest are Off Duty (blue background + pink ring, no grade to speak of), Golden Hour (halo + rays + timestamp + sparkles, no tonal shift), Bear Hug (gingham ribbon + paws + hearts + twinkles + tag = five competing motifs).
 
-Full remake briefs are in §6. The demo source is rebuilt in §7.
+Full remake briefs are in §6 (all 17 in deck order; the four newer looks are #10, #11, #14 and #17, with their shared rules in §4.11). The demo source is rebuilt in §7.
 
 ---
 
@@ -85,7 +95,7 @@ No gradients on chrome, no colored category dots, no decorative blobs. The filte
 | --- | --- | --- |
 | Display | **Instrument Serif** 400 (+ italic) | Look names, modal headlines, demo headline. Sentence case, never uppercase. |
 | Interface | **Bricolage Grotesque** 500–650 | Body copy, buttons, status text, captions. No uppercase labels, no 700+ except the wordmark. |
-| Technical | **DM Mono** 400–500, uppercase, tracking .12–.18em, 9.5–11px | Eyebrows, counters (`02/13`), kbd hints, tags, timestamps, OSD. Never for sentences. |
+| Technical | **DM Mono** 400–500, uppercase, tracking .12–.18em, 9.5–11px | Eyebrows, counters (`02/17`), kbd hints, tags, timestamps, OSD. Never for sentences. |
 
 Scale (desktop → mobile): overlay look name 20 → 16px / 1.0; modal H2 34 → 28px; body 13.5 → 13px / 1.55; UI labels 12.5px; buttons 14px; mono labels 10px; mono micro 9.5px.
 
@@ -94,7 +104,7 @@ Scale (desktop → mobile): overlay look name 20 → 16px / 1.0; modal H2 34 →
 - Radii: `2px` tag/kbd · `4px` buttons/inputs/tiles/thumbnails · `5px` small surfaces · `6px` brand mark · `10px` stage · `12px` modals. **No pill shapes.**
 - Borders: 1px hairlines everywhere; active/selected = paper or signal keyline (never both outline + offset shadow).
 - Elevation: flat surfaces separated by hairlines and luminance steps. Only modals cast a shadow (`0 24px 80px rgba(0,0,0,.55)`).
-- Spacing: 4 / 8 / 12 / 16 / 20 / 24 / 32. Shell max-width **1400px** (inner 1360px with 20px side padding). The studio column (top bar + stage + deck) is capped at `min(100%, calc((100dvh - 244px) * 16 / 9))`, so the 16:9 viewfinder and the 13-card deck fit the viewport height without page scroll at 1440×900 and smaller laptops; extra vertical space splits evenly above the top bar and below the deck.
+- Spacing: 4 / 8 / 12 / 16 / 20 / 24 / 32. Shell max-width **1400px** (inner 1360px with 20px side padding). The studio column (top bar + stage + deck) is capped at `min(100%, calc((100dvh - 244px) * 16 / 9))`, so the 16:9 viewfinder and the 17-card deck fit the viewport height without page scroll at 1440×900 and smaller laptops; extra vertical space splits evenly above the top bar and below the deck.
 - Focus: `outline: 2px solid var(--paper); outline-offset: 2px` (signal on signal-filled elements); never removed.
 - Selection: signal background, signal-ink text.
 
@@ -102,8 +112,8 @@ Scale (desktop → mobile): overlay look name 20 → 16px / 1.0; modal H2 34 →
 
 **Desktop (≥761px).** One centered studio column: top bar → stage unit → filter deck. Camera first — there is no sidebar, no demo headline and no inline privacy copy.
 - Top bar 46px, hairline bottom: brand left; roll (label + count + newest-first thumbnail strip) and the About button right.
-- Stage unit: one framed 16:9 object whose chrome is overlaid on the image — a top strip (status chip + status text left; active look name + `LOOK 02/13` + category right) and a bottom console (Stop camera / device pick / Shuffle left; primary CTA center; Mirror / Sound right), each on a gradient scrim so controls stay legible over any look.
-- Deck: a framed contact-sheet panel (tabs left; inline intensity slider + deck arrows right; one row of 80px cards with a 4:5 thumb, a mono `01`–`13` plate edge and the look name). At 1440×900 the studio column is ~1180px wide, so all 13 cards fit with no deck scroll, the arrows stay hidden, and the whole page is one viewport tall.
+- Stage unit: one framed 16:9 object whose chrome is overlaid on the image — a top strip (status chip + status text left; active look name + `LOOK 02/17` + category right) and a bottom console (Stop camera / device pick / Shuffle left; primary CTA center; Mirror / Sound right), each on a gradient scrim so controls stay legible over any look. Reactive looks append their `gestureHint` to the live status text (§4.11).
+- Deck: a framed contact-sheet panel (tabs left; inline intensity slider + deck arrows right; one row of 80px cards with a 4:5 thumb, a mono `01`–`17` plate edge and the look name). At 1440×900 the studio column is ~1180px wide, so the 17-card All row scrolls horizontally with the deck arrows active (1–3 card categories fit without arrows), and the whole page is one viewport tall.
 - Extra vertical space is split above the top bar and below the deck via auto margins (safe: they collapse to 0 when content is taller than the viewport).
 
 **Mobile (≤760px).** 4:5 viewport. Order: top bar 48px (mark + wordmark; roll thumbnails; About, kbd hidden) → stage (strip keeps chip, status text and look name; hides look counter/category) → overlaid console (icon-only Stop, Shuffle, Mirror, Sound; centered primary CTA “Turn on camera” / “Snap a photo”) → deck (framed contact sheet: tabs row with edge fades, full-width intensity row, 80px horizontally swiped cards, arrows hidden). No intro, CTA block or privacy copy on the main screen. At 390×844 the whole page fits one screen without vertical scroll.
@@ -113,7 +123,7 @@ Scale (desktop → mobile): overlay look name 20 → 16px / 1.0; modal H2 34 →
 Dry, confident, concise. Studio attendant, not mascot. No exclamation marks, no “vibe”, “cozy”, “cute” in chrome copy (the look descriptions can be wry). Sentence case for everything except mono technical labels.
 
 - About title: “A small studio in your *tab.*” (opened by `About` / `?`).
-- About lead: “MUG is a camera studio that runs entirely in this browser tab. Turn on the camera and shoot with thirteen looks, or let the demo reel play first. The camera feed, the face tracking and every photo you snap stay on your device — there is no server behind the curtain.”
+- About lead: “MUG is a camera studio that runs entirely in this browser tab. Turn on the camera and shoot with seventeen looks, or let the demo reel play first. The camera feed, the face tracking and every photo you snap stay on your device — there is no server behind the curtain.” The live About copy also mentions reactive looks; the guide count is derived from `FILTERS.length` (`17 looks · 6 moods`).
 - About privacy points: “Nothing is uploaded.” / “Your roll lives in memory.” / “You’re in charge.”
 - Roll: mono `ROLL` + `empty` / `1 shot` / `2 shots` in the top bar.
 - Toasts: “Shuffled: Cloud Nine”, “Snapped — added to your roll.”, “Download started.”, “Shot deleted.”
@@ -158,7 +168,7 @@ Ambient light: three large fixed radial washes on `body` (peach top-left, lavend
 - Elevation: layered soft shadows (`--shadow-sm/md/lg/xl`) plus an inset top highlight (`--hi`) on raised surfaces; primary buttons add a coral glow (`--glow-signal`) and an inset white top edge. No hard offset shadows.
 - Glass: frosted fills `--glass` / `--glass-2` with `backdrop-filter: blur()` on the stage strip, console controls, photo nav and overlays.
 - Focus ring: `2px solid var(--focus)` with offset; primary/danger-solid buttons keep a dark inner ring so the ring reads on coral.
-- The one-viewport contract is unchanged: `.studio` width stays `min(100%, calc((100dvh - 244px) * 16 / 9))`, top bar + 16:9 stage + 13-card deck still fit 1440×900 without scroll, and mobile 390×844 has no horizontal overflow.
+- The one-viewport contract is unchanged: `.studio` width stays `min(100%, calc((100dvh - 244px) * 16 / 9))`, top bar + 16:9 stage + 17-card deck still fit 1440×900 without vertical scroll, and mobile 390×844 has no horizontal overflow.
 - Buttons: `.btn-primary` (coral gradient), `.btn-soft` (translucent glass with hairline), `.btn-ghost` (text), `.btn-danger` (ghost blush — cancel-ready delete trigger), `.btn-danger-solid` (only inside the delete confirmation).
 
 **Voice.** Same dry studio attendant, a touch gentler. Confirmation copy asks rather than warns: “Delete this photo?” — “The Static FM shot will be removed from your roll for good. This can’t be undone.” The Postcard Studio is allowed one wink (“Send it out.”, “Surprise me”, passport titles from *Blank passport, big plans* to *Postmaster general*), while export labels stay literal.
@@ -170,9 +180,9 @@ Ambient light: three large fixed radial washes on `body` (peach top-left, lavend
 1. **The photograph is the only thing allowed to be theatrical.** Chrome moves like equipment: short, damped, precise.
 2. **Every motion has a cause and a destination.** Feedback originates where the action happened (shutter at the frame, print lands in the roll, dialog rises from the overlay).
 3. **One idea at a time.** No simultaneous spins, bounces or pulses. Stagger only when a set enters together, and never more than 30ms per item.
-4. **Nothing idles.** Only three things may loop: the live status dot (only while camera is on), the demo-reel progress hairline (only while auto-advance is armed), and the spinner while waiting. No hovering wiggles, breathing cards, floating decorations.
+4. **Nothing idles.** Only three things in the chrome may loop: the live status dot (only while camera is on), the demo-reel progress hairline (only while auto-advance is armed), and the spinner while waiting. No hovering wiggles, breathing cards, floating decorations. Canvas look motion is content, not chrome; reactive looks add gesture-gated bursts and a demo ghost beat (§4.11, §5 rows 25–28).
 5. **Hover changes tone, not position.** Hover may change colour, keyline or opacity. Press compresses 1px. Only the slider thumb scales on hover.
-6. **Motion respects `prefers-reduced-motion`.** Transforms/animations are removed (not slowed); opacity fades ≤ 120ms or instant; auto-advance stays off; in-canvas time freezes on a composed frame.
+6. **Motion respects `prefers-reduced-motion`.** Transforms/animations are removed (not slowed); opacity fades ≤ 120ms or instant; auto-advance stays off; in-canvas time freezes on a composed frame, and reactive looks freeze their popped pose (§4.11).
 
 Tokens:
 
@@ -211,7 +221,7 @@ Framed panel (`#0A0908`, 1px `--line`, radius 10px, overflow hidden, position re
   - requesting/offline: `--amber` border/text, label `HOLD ON` / `OFFLINE`
   - live: signal border, `--paper` text, signal dot with 1.8s opacity pulse (reduced motion: static), label `LIVE`
 - `.strip-text` (12px, paper at 88%, ellipsis, soft text shadow): see state matrix; `role=status aria-live=polite`.
-- Right `.strip-right`: `.now-name` serif 20px / 1.0 `--paper` (re-keyed on `filter.id` with a 6px rise-in), `.strip-look` mono 9.5px `rgba(paper,.64)` text exactly `LOOK 02/13`, `.strip-cat` mono 9.5px category.
+- Right `.strip-right`: `.now-name` serif 20px / 1.0 `--paper` (re-keyed on `filter.id` with a 6px rise-in), `.strip-look` mono 9.5px `rgba(paper,.64)` text exactly `LOOK 02/17`, `.strip-cat` mono 9.5px category.
 - `.demo-progress`: absolute 2px hairline at the very top edge of the card, only when auto-advance is armed; inner bar `background: var(--signal)` fills linearly over the remaining cycle time (`demoDueAt`). Hidden when paused, live, or reduced motion.
 
 **Console (`.stage-console`, absolute bottom, z 20, grid `minmax(0,1fr) auto minmax(0,1fr)`, padding 34px 12px 10px, bottom-up gradient scrim).**
@@ -229,12 +239,14 @@ Framed panel (`#0A0908`, 1px `--line`, radius 10px, overflow hidden, position re
 | Camera off (demo) | `DEMO REEL` | `Auto-playing looks` | progress hairline while armed; console: Shuffle, “Turn on camera”, Mirror, Sound |
 | Requesting permission | `HOLD ON` | `Waiting for camera permission…` | waiting overlay; primary disabled “Waking the camera…” |
 | Live, tracker loading/idle | `LIVE` | `Starting face tracking…` | corners, Stop camera, Shuffle |
-| Live, tracking ready, face found | `LIVE` | `Face locked` | corners; ok-dot micro state in console |
-| Live, tracking ready, no face | `LIVE` | `Find your face in frame` | corners |
+| Live, tracking ready, face found | `LIVE` | `Face locked` (+ `· <gestureHint>` for reactive looks) | corners; ok-dot micro state in console |
+| Live, tracking ready, no face | `LIVE` | `Find your face in frame` (+ `· <gestureHint>` for reactive looks) | corners |
 | Live, tracker error | `LIVE` | `Filters on · face tracking off` | corners |
 | Switching camera | `LIVE` | `Switching camera…` | waiting overlay “Switching camera…” |
 | Denied / error (overlay) | `OFFLINE` | `Camera blocked` / `Camera unavailable` | error card over viewport + console |
 | Error dismissed | `DEMO REEL` | `Browsing in demo mode` | auto-advance resumes |
+
+Reactive looks append their cue to the strip text whenever the camera is on and tracking is ready: `Face locked · smile to pop the flash` (Say Cheese), `Face locked · open your mouth to blow minds` (Mind Blown) and `Face locked · open palm to slap a high five` (High Five). The same suffix follows `Find your face in frame` when no face is locked; non-reactive looks and the loading/error states are unchanged (§4.11).
 
 ### 4.3 Controls outside the stage
 
@@ -245,16 +257,16 @@ There is no inspector sidebar. Everything the main screen needs besides the imag
 - **Primary action**: `.panel-actions` inside the stage console (see 4.2). Exactly one camera/shutter primary button on screen at any time.
 - **Shuffle**: `.console-toggle.shuffle-btn` on the console left (icon-only 36px button on mobile).
 - **Roll**: in the top bar (see 4.1). Newest-first 30px tiles, capped width with horizontal scroll, `.roll-new` dot + signal border on the newest; opens PhotoModal.
-- **Privacy, the 13-look guide, keyboard shortcuts, credits**: live in the About dialog (4.6).
+- **Privacy, the 17-look guide, keyboard shortcuts, credits**: live in the About dialog (4.6).
 
 ### 4.4 Filter deck (`.deck`)
 
 The deck is a framed "contact sheet" panel that echoes the stage card: `--bg-2` surface, 1px `--line` hairline, radius 10px, padding `0 12px 4px`.
 
 - `.deck-head`: flex between, hairline bottom. Left `.deck-tabs-wrap` → `.deck-tabs` (scrollable, gap 18px desktop / 15px mobile, no scrollbar): `.deck-tab` mono 10px uppercase tracking .12em `--paper-2`, padding 10px 0 9px, 9px `--paper-3` count; hover `--paper`; active `--paper` + 2px signal bottom bar + `--paper-2` count. No pills, no dots. A `ResizeObserver` + scroll listener adds `.fade-left` / `.fade-right` mask fades to `.deck-tabs` and `.deck-row` only on edges that hide content. The active tab scrolls into view on narrow screens.
-- `.deck-tools`: inline `.intensity` + `.deck-arrows` (26px hairline square `.round-btn`s, 5px gap). The arrows are present only when the row actually overflows (`.deck-arrows.is-idle` → `display: none`); at 1440×900 and wider, or in 1–2 card categories, there are no dead arrows. Buttons disable at the ends of the scroll range. Arrows are hidden ≤780px (touch swipe rules).
-- `.deck-row`: flex, `justify-content: flex-start`, gap 8px desktop / 10px mobile, padding 7px 0 2px, overflow-x auto, snap x proximity, 4px thin scrollbar. Cards flow from the left so a 2-card category (Cute, Cool) sits together, while the 13-card All view fills the same 1180px row edge to edge. Category change remounts the row (key = category) with 180ms opacity + 4px rise (`--ease-out`).
-- `.filter-card`: flexible 80–92px desktop (80px at 1440) / fixed 80px mobile; no background/border/padding. `.filter-thumb-wrap` holds `.filter-thumb` canvas 4:5 (radius 4, 1px `--line`, opacity .76, saturate .88, hover opacity .96 + `--line-2` + 1px lift) and the `.filter-num` plate: top-left 4px glass chip (`rgba(12,11,9,.66)`, paper 82%, 8.5px mono tabular) numbered `01`–`13` in All order. Active: opacity 1, border `--signal`, `box-shadow: 0 0 0 1px var(--signal), 0 6px 18px rgba(255,90,51,.16)`, plate inverts to signal background + `--signal-ink` text. Below: `.filter-card-meta` single line — `.filter-card-name` 11.5px `--paper-2` truncate; hover `--paper`; active `--paper` 600. No check badge, no gradient shade, no overlay title.
+- `.deck-tools`: inline `.intensity` + `.deck-arrows` (26px hairline square `.round-btn`s, 5px gap). The arrows are present only when the row actually overflows (`.deck-arrows.is-idle` → `display: none`); 1–3 card categories (Clean, Dreamy, Retro, Cute, Cool) fit without arrows, while the 17-card All view overflows and shows them. Buttons disable at the ends of the scroll range. Arrows are hidden ≤780px (touch swipe rules).
+- `.deck-row`: flex, `justify-content: flex-start`, gap 8px desktop / 10px mobile, padding 7px 0 2px, overflow-x auto, snap x proximity, 4px thin scrollbar. Cards flow from the left so the 3-card categories (Retro, Cute, Cool) sit together, while the 17-card All view overflows the same 1180px row and scrolls horizontally (arrows / swipe). Category change remounts the row (key = category) with 180ms opacity + 4px rise (`--ease-out`).
+- `.filter-card`: flexible 80–92px desktop (80px at 1440) / fixed 80px mobile; no background/border/padding. `.filter-thumb-wrap` holds `.filter-thumb` canvas 4:5 (radius 4, 1px `--line`, opacity .76, saturate .88, hover opacity .96 + `--line-2` + 1px lift) and the `.filter-num` plate: top-left 4px glass chip (`rgba(12,11,9,.66)`, paper 82%, 8.5px mono tabular) numbered `01`–`17` in All order. Active: opacity 1, border `--signal`, `box-shadow: 0 0 0 1px var(--signal), 0 6px 18px rgba(255,90,51,.16)`, plate inverts to signal background + `--signal-ink` text. Below: `.filter-card-meta` single line — `.filter-card-name` 11.5px `--paper-2` truncate; hover `--paper`; active `--paper` 600. No check badge, no gradient shade, no overlay title. Reactive-look thumbnails render the popped pose frozen (§4.11).
 - Active card scrolls into view when changed by keyboard, click, or auto-advance.
 
 ### 4.5 Photo modal (`.photo-modal`)
@@ -263,7 +275,7 @@ Overlay `rgba(8,7,6,.80)` + `backdrop-filter: blur(8px)` fade 180ms. Dialog: `--
 
 ### 4.6 About dialog (`.info-modal`)
 
-Same overlay. Dialog width min(760px, 94vw), max-height 92vh, flex column; `.info-scroll` is the scroll container (`min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding 26px 26px 20px`), so the `.modal-close` button stays fixed at the top-right. Header `.info-head`: brand mark + mono eyebrow `ABOUT MUG`, serif h2 34px “A small studio in your *tab.*” (italic `--signal`). `.info-lead` 14px `--paper-2`. `.info-points`: three hairline rows — `.info-num` mono signal 10px (`01`–`03`), 14px `--paper` heading, 13px `--paper-2` body (Nothing is uploaded / Your roll lives in memory / You’re in charge). `.look-guide`: heading `THE LOOKS` + count `13 looks · 6 moods`; `<ol>` list of all 13 looks in two columns (one on mobile) with signal mono number, serif name 20px + mono category, description, and mono tag line. `.info-shortcuts`: hairline top, mono `KEYBOARD SHORTCUTS`, 6 rows in a two-column grid (kbd chips left, description right): `Space` Snap / start camera · `←` `→` Change look · browse photos · `M` Mirror the feed · `R` Shuffle a look · `?` This panel · `Esc` Close dialogs. `.info-fine` 11.5px `--paper-3` credits. `.info-footer` flex between: lock badge mono `ON-DEVICE, ALWAYS` + primary “Back to the studio”.
+Same overlay. Dialog width min(760px, 94vw), max-height 92vh, flex column; `.info-scroll` is the scroll container (`min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding 26px 26px 20px`), so the `.modal-close` button stays fixed at the top-right. Header `.info-head`: brand mark + mono eyebrow `ABOUT MUG`, serif h2 34px “A small studio in your *tab.*” (italic `--signal`). `.info-lead` 14px `--paper-2`. `.info-points`: three hairline rows — `.info-num` mono signal 10px (`01`–`03`), 14px `--paper` heading, 13px `--paper-2` body (Nothing is uploaded / Your roll lives in memory / You’re in charge). `.look-guide`: heading `THE LOOKS` + count derived from `FILTERS.length` (`17 looks · 6 moods`); `<ol>` list of all 17 looks in All order in two columns (one on mobile) with signal mono number `01`–`17`, serif name 20px + mono category, description, and mono tag line. The About lead mentions reactive looks generally; the guide count stays dynamic from `FILTERS.length`. `.info-shortcuts`: hairline top, mono `KEYBOARD SHORTCUTS`, 6 rows in a two-column grid (kbd chips left, description right): `Space` Snap / start camera · `←` `→` Change look · browse photos · `M` Mirror the feed · `R` Shuffle a look · `?` This panel · `Esc` Close dialogs. `.info-fine` 11.5px `--paper-3` credits. `.info-footer` flex between: lock badge mono `ON-DEVICE, ALWAYS` + primary “Back to the studio”.
 
 ### 4.7 Toast (`.toast`)
 
@@ -315,6 +327,53 @@ Opened from the viewer’s **Share** button. The share sheet is a second stacked
   - Every successful send, copy or save increments the passport (including save fallbacks); cancellation never does. Celebration clears after 1.7s.
 - **Mobile (≤980px).** Single-column body: preview on top (card width capped to the sheet), composer below, three action buttons full-width row that wraps cleanly at 390px; the sheet fits the viewport with internal scroll only (no horizontal overflow). At ≤520px the card stage padding tightens and the preview stays fully visible.
 
+### 4.11 Reactive looks, Ripple Room & hand tracking
+
+Three of the four newer looks react to expression or hand signals; Ripple Room is an ambient, non-reactive look. The deck order is fixed at 17 across six moods: Clean 1 (Off Duty), Dreamy 2 (Golden Hour, Cloud Nine), Retro 3 (Disco Nap, Flower Power, Film Club), Wild 5 (Paper Riot, Cosmic Kid, Royal Mess, Ripple Room, Mind Blown), Cute 3 (Doodle Bug, Bear Hug, Say Cheese), Cool 3 (Neon Arcade, Static FM, High Five). Deck plates run `01`–`17`, the stage reads `LOOK 02/17`, and About shows `17 looks · 6 moods` derived from `FILTERS.length`.
+
+**New look behaviour.**
+
+| # | Look (mood) | Trigger | Idle state | Popped pose (live, ghost beat or still) | Live strip hint | Hand model |
+| --- | --- | --- | --- | --- | --- | --- |
+| 10 | **Ripple Room** (Wild) | none — ambient | two-pass pool-water strip warp (48 horizontal rows + 64 vertical columns) over `scene.base`, cool pool wash, two crossing caustic line families, 13 rising bubbles, 5 surface glints, vignette, grain | — | — | no |
+| 11 | **Mind Blown** (Wild) | `jaw-drop` (`gesture.jawOpen`) | comic halftone panel, ink frame, idle thought bubble above the crown, warm comic wash | pop-art starbursts (yellow + pink) around a cyan galaxy atom with three orbits, ink action lines, shed stars and planets, `MIND BLOWN!` banner below the chin | `open your mouth to blow minds` | no |
+| 14 | **Say Cheese** (Cute) | `smile` (`gesture.smile`) | warm photo-booth light, 9 drifting hearts/stars/sparkles, cream photo-print border | revolving 18-ray sunburst, pulsing halo rings, 26 hearts/stars/sparkles, brief flash pop, die-cut `CHEESE!` sticker above the forehead | `smile to pop the flash` | no |
+| 17 | **High Five** (Cool) | `palm` (`hand.openPalm`) | indigo arcade room, scanlines, neon frame; scanner reticle waits in a corner until a hand is seen | neon shockwave rings, radial beams, stars and sparks, `HI-FIVE!` sticker, neon skeleton over the tracked 21-point hand; in demo/thumbnails an illustrated hand pops on the ghost beat | `open palm to slap a high five` | yes (`needsHands`) |
+
+**Reactive gate (`src/lib/reactive.ts`).** Shared stateful helper `trigger(ctx, scene, { kind: 'jaw-drop' | 'smile' | 'palm', period?, hold?, on?, off?, dwell? })` returning `{ active, level, elapsed, raw }`. State is stored per canvas in a `WeakMap`, so thumbnails never disturb the stage.
+
+- **Live** (`scene.live`): real 0–1 signal (`gesture.smile`, `gesture.jawOpen` or `hand.openPalm`) with on/off thresholds, hysteresis and a dwell before firing; the level is smoothed (fast attack, softer release). Look defaults: Say Cheese `smile` on .42 / off .24 / dwell .06s; Mind Blown `jaw-drop` on .44 / off .24 / dwell .06s; High Five `palm` on .5 / off .3 / dwell .06s.
+- **Demo (camera off)**: a canned “ghost beat” loops per look (period / hold: Say Cheese 4.4s / 1.5s, Mind Blown 4.0s / 1.35s, High Five 4.2s / 1.5s), so the look still performs on the illustrated portrait in the demo reel.
+- **Still & reduced motion** (`scene.still` or `scene.reducedMotion`): returns the popped pose frozen (`active: true, level: 1, elapsed: 0.24, raw: 1`). `renderThumb` passes `still: true`, so deck thumbnails show the popped pose.
+- `wobble(t, seed)` gives deterministic small jitter that freezes with frozen time.
+
+**Signals & scene.**
+
+- `GestureSignals { jawOpen, smile }`: built by `buildGesture(face, blendshapes)` in `src/lib/renderer.ts` from face blendshapes (`jawOpen`, mean of `mouthSmileLeft` / `mouthSmileRight`) when available, otherwise from landmark ratios (mouth gap and mouth-corner width over eye distance).
+- `HandPose { openPalm, palm, wrist, size, pts }`: built by `buildHandPose(landmarks, srcW, srcH, crop, W, mirror)` from 21 normalized hand landmarks mapped through the same cover crop and mirror into rendered-frame pixels; `openPalm` averages thumb and four finger extension scores; the pose is dropped when hand span falls under 2.5% of frame width.
+- `RenderScene` gains `gesture`, `hand`, `live`, `still`, `reducedMotion`; `RenderOptions` gains `live`, `still`, `reducedMotion`, `blendshapes`, `handLandmarks`. `FilterDef` gains optional `gestureHint` (status-strip copy) and `needsHands` (request hand tracking).
+- `src/lib/filters/popText.ts` draws sticker lettering for all three reactive looks with outline, offset ink shadow and optional neon glow.
+
+**Wiring.**
+
+- `src/lib/tracker.ts`: `FaceLandmarker` set to `outputFaceBlendshapes: true`; `detectFace` returns `{ landmarks, blendshapes }` (blendshape scores keyed by category name).
+- `src/hooks/useStudio.ts`: stores the latest blendshapes beside face landmarks; lazily loads/runs the hand tracker only when the current look has `needsHands` on a live camera (~12 fps, 84 ms minimum interval, clears after two misses); passes `live`, `reducedMotion`, `blendshapes` and `handLandmarks` into `renderScene`.
+- `src/components/Stage.tsx`: appends the look’s `gestureHint` to the status strip while the camera is on and the face tracker is ready (§4.2).
+- `src/components/InfoModal.tsx`: look count derived from `FILTERS.length` and About copy mentions reactive looks generally.
+- No new keyboard shortcuts, no new `localStorage` keys.
+
+**Hand tracking (`src/lib/handTracker.ts`).** MediaPipe Hand Landmarker (`@mediapipe/tasks-vision`) in `VIDEO` mode, `numHands: 1`, using the vendored `public/mediapipe/hand_landmarker.task` (~7.8 MB). Lazy: loaded only when a look with `needsHands` (High Five) is active on a live camera. GPU delegate first, CPU fallback. Returns 21 normalized landmarks, or null when no hand is visible. If the model cannot start, High Five still renders its scanner frame and waiting reticle.
+
+**Privacy & model notes.**
+
+| Topic | Contract |
+| --- | --- |
+| On-device processing | Face blendshapes and hand landmarks are computed in the tab from camera frames and never leave it. No camera, expression or hand data is uploaded. |
+| Lazy hand model | `hand_landmarker.task` (~7.8 MB, Apache-2.0 MediaPipe) is vendored beside `face_landmarker.task` and fetched same-origin only when High Five is active on a live camera; same vendoring and licensing as the face model. |
+| Demo & thumbnails | Camera off → reactive looks play their ghost beat on the demo portrait; thumbnails render with `still: true` and show the popped pose. |
+| Reduced motion | Existing reduced-motion handling freezes canvas time and ambient motion; `trigger` additionally returns the popped pose frozen and never live-retriggers. |
+| Persistence & shortcuts | No new keyboard shortcuts; no new `localStorage` keys (preferences and `mug.postcards` unchanged). |
+
 ---
 
 ## 5. Animation specification
@@ -328,7 +387,7 @@ Opened from the viewer’s **Share** button. The share sheet is a second stacked
 | 5 | Intensity drag | Track fill + readout update live; zero animation on canvas. Thumb scales 1.1 on hover/active. Readout doubles as reset-to-100% button when below 100. | 120ms | same |
 | 6 | Mirror / Sound toggle | Icon/text colour 140ms; no slide, no bounce. | `--dur-2` | instant |
 | 7 | Start camera | Button label → “Waking the camera…” + spinner; waiting overlay fades in 160ms; on live: overlay out 160ms, corners fade in 220ms, chip swaps to `LIVE` with pulsing dot, console swaps to Stop camera. | opacity only | no pulse, no fade |
-| 8 | Tracker wake / face lock | Strip text updates; the ok-dot in the console switches on when `Face locked` (140ms colour); no reticle animation on canvas. | colour only | same |
+| 8 | Tracker wake / face lock | Strip text updates; reactive looks append their `gestureHint` (`Face locked · smile to pop the flash`, etc.); the ok-dot in the console switches on when `Face locked` (140ms colour); no reticle animation on canvas. | colour + text only | same |
 | 9 | Snap | 150ms shutter flash over canvas; button presses 1px; when blob resolves (~100ms), new tile enters the top-bar roll: opacity 0→1, translateY(-8px) rotate(-1.2deg) → settle at 0,0 over 320ms `--ease-out`; older tiles shift without animation; count updates; toast confirms. | flash 150ms; tile 320ms | flash opacity .35 for 80ms; tile fades 120ms |
 | 10 | Roll tile hover/focus | Border colour `--line` → `--paper-3` 140ms; no lift, no rotate. | `--dur-2` | same |
 | 11 | Photo modal open/close/browse | Overlay fade 180ms + blur; dialog 240ms rise 8px / scale .985→1. Browsing swaps the keyed image with a 180ms opacity fade; counter and live region update; nav buttons hover 140ms. Close unmounts immediately; focus returns to invoking tile. | `--ease-out` | opacity 100ms, no transform; image swap instant |
@@ -338,25 +397,30 @@ Opened from the viewer’s **Share** button. The share sheet is a second stacked
 | 15 | Error / waiting overlay | Card fades + rises 6px 200ms. | `--ease-out` | opacity only |
 | 16 | Toast | In: opacity + `translateY(6px)` 180ms; out: opacity 140ms. | | opacity only |
 | 17 | Button press | `transform: translateY(1px)`; background darkens 4%. No shadow tricks. | `--dur-1` | no transform |
-| 18 | In-canvas looks | Only the motions listed in §6 — one primary and at most one secondary per look, seamless loops. | seconds | `time` frozen at 2.6s |
+| 18 | In-canvas looks | Only the motions listed in §6 — one primary and at most one secondary per non-reactive look, seamless loops; reactive looks add gesture-gated bursts (rows 25–27). | seconds | `time` frozen at 2.6s; reactive looks frozen in popped pose |
 | 19 | Delete confirmation | Overlay fades 180ms; card enters with `dialog-in` 240ms `--ease-out` (opacity + 8px rise + scale .98→1). Cancel/confirm unmounts immediately; underlying viewer is re-activated or closes. | `--dur-3` / `--dur-4` | overlay + card fade only, no transform |
 | 20 | Postcard Studio open/close | Same overlay/dialog entrance as #11 (overlay fade 180ms + blur; `.share-modal` `dialog-in` 260ms). Close unmounts immediately and returns focus to Share. | `--ease-out` | opacity only |
 | 21 | Style / caption change | Preview redraws on the same 1080×1350 canvas (no crossfade); `.share-style` pressed/active colours and border switch 160ms. Export blob re-warms 140ms after the last edit. | `--dur-2` | same |
 | 22 | Send / copy / save celebration | `.share-preview.is-sent`: card sways (`card-sway` / `card-sway-snap` 620ms, ±1.5° + 3.5% scale, returns to rest tilt); `.share-postmark` stamps in with `postmark-thud`; 14 `.share-confetti i` pieces burst outward along per-piece `--dx/--dy/--rot` with `--delay` and fade. Auto-clears after 1700ms. Copy button flips to “Copied” with a check icon for 1900ms. | 620ms `--ease-out`; confetti ≤ 900ms | no sway, no postmark motion, no confetti (`display:none`); state still shows `SENT`/`COPIED`/`SAVED` stamp |
 | 23 | Passport stamp | New 26px stamp fills (coral gradient, `.is-fresh` pops in with `stamp-pop` 420ms); title swaps. | `--ease-out` | no transform; state appears instantly |
 | 24 | Share sheet busy state | Send/Copy/Save buttons disable while working; active button swaps its icon for the 14px `.spinner` and “Sharing…” / “Copying…” / “Saving…”. | spinner only while awaiting | spinner hidden, label still updates |
+| 25 | Reactive look — demo ghost beat | Camera off: `trigger()` loops a canned per-look beat (Say Cheese 4.4s / 1.5s hold, Mind Blown 4.0s / 1.35s, High Five 4.2s / 1.5s) so the look performs on the demo portrait; thumbnails render the popped pose frozen via `renderThumb` (`still: true`). | seconds; `scene.still` short-circuits to popped pose | popped pose frozen (`active: true, level: 1, elapsed: 0.24`); no live retrigger |
+| 26 | Reactive look — live gesture trigger | Smile, jaw-drop or open palm crosses the `on` threshold, holds through the dwell, then fires (`elapsed` resets) and releases below `off`; the reaction level eases with fast attack / softer release (rate 10 vs 4.5). Stage strip carries the look’s hint; High Five’s reticle waits in a corner until a hand is seen. | `trigger()` thresholds / hysteresis / dwell; per-frame canvas time | `trigger()` returns popped pose frozen; ambient canvas time frozen |
+| 27 | Hand tracking (High Five) | MediaPipe Hand Landmarker loads lazily only while High Five is active on a live camera; GPU delegate first, CPU fallback; detection at most every 84ms (~12 fps), two misses clear the hand; neon skeleton is drawn over the 21 tracked points and shifts pink while triggered. | ~12 fps; on-device | tracker still supplies a static hand pose if available; canvas time frozen, no pulse |
+| 28 | Ripple Room (ambient look) | Two-pass strip warp (48 horizontal rows + 64 vertical columns) driven by slow crossing swells, two drifting caustic line families, 13 rising bubbles, 5 twinkling surface glints. | seconds; seamless loops | `time` frozen at 2.6s (existing in-canvas rule) |
 
 **Hooks to add in `useStudio`:**
 - `demoDueAt: number | null` — timestamp when the next auto-advance fires; `null` when not cycling or paused. Drives `.demo-progress` and the recursive timeout scheduler (manual interaction pauses for 15s, shuffle 18s, category 12s).
 - `switchFrame(filterId)` dissolve buffer: before drawing a frame with a new filter id, copy the current canvas to a scratch canvas, render the new look, then overlay the scratch at `1 - easeOut(elapsed/180)` while elapsed < 180ms. Skipped on first frame and reduced motion.
 - Frozen canvas time under reduced motion (`time: 2600`).
 - `snap` sets a `snapTick`/new shot id; `shot.id` keys the tile so CSS enter animation runs only for the newly added tile (existing tiles don't replay). `.roll-new` on newest.
+- Reactive wiring (`feat/reactive-looks`): store the latest blendshapes beside face landmarks; lazily load/run `handTracker` only when `filter.needsHands` on a live camera (~12 fps), and pass `live`, `reducedMotion`, `blendshapes` and `handLandmarks` to `renderScene`. Deck thumbnails call `renderThumb` (`still: true`), so reactive looks render their popped pose.
 
 ---
 
 ## 6. Look remake briefs (raw ideas → authored looks)
 
-Global rules for all 13: max 3–5 key elements; one primary motion (+ at most one secondary), all loops seamless & deterministic; palette must differ materially look to look; **no title/name text stamped on the image** (exceptions: Film Club edge codes, Static FM camcorder OSD); no checkerboard/squiggle/random stars unless specified; `amount` scales every layer; balanced `save`/`restore`; works with `face === null` (face-tracked props simply omitted, background composition holds); must look composed at the thumbnail crop (4:5, focusX .7) and at 16:9.
+Global rules for all 17: max 3–5 key elements; one primary motion (+ at most one secondary), all loops seamless & deterministic; palette must differ materially look to look; **no title/name text stamped on the image** (exceptions: Film Club edge codes, Static FM camcorder OSD, and reactive sticker lettering — `CHEESE!`, `MIND BLOWN!`, `HI-FIVE!` — drawn with `popText`); no checkerboard/squiggle/random stars unless specified; `amount` scales every layer; balanced `save`/`restore`; works with `face === null` (face-tracked props simply omitted, background composition holds; High Five’s hand layer follows the tracked hand and draws an illustrated hand only in demo/stills); must look composed at the thumbnail crop (4:5, focusX .7) and at 16:9. Reactive looks share the `trigger()` gate so live, demo, still and reduced-motion frames use one state machine; hints are lowercase imperative phrases appended to the live stage strip (§4.11).
 
 | # | Look | Art direction | Palette | Frame / optics | Elements (max) | Motion | Face props |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -369,10 +433,14 @@ Global rules for all 13: max 3–5 key elements; one primary motion (+ at most o
 | 7 | **Paper Riot** (Wild) | Two-colour riso protest print. | riso blue `#2B4ED6`, fluoro pink `#FF4E8A`, paper `#F4EDE0`, ink `#15161A` | Riso treatment: halftone screen overlay, blue multiply shadow + paper screen highlight, pink misregistration edge; grain .12. | cut-paper starburst ring (18 bold uneven points, elliptical face hole, pink + blue off-register plate) centered on face; 2 corner crop/registration marks; 2 small torn-paper corner strips | registration jitter: pink plate nudges 2px then settles every ~4.5s (primary) | tiny cut-paper cheek mark (star or bolt), 2 max |
 | 8 | **Cosmic Kid** (Wild) | Deep-field portrait, midnight indigo. | midnight `#0B0E2A`, violet `#5B3BB5`, magenta `#D45AC8`, cyan `#A9E4FF`, planet `#F2B06B` | Deep-space multiply wash (indigo .5/violet .25), starlight soft-light bounce on face (.18), violet-cyan bloom (r26, a.24), Milky Way diagonal band, light grain. | 2 starfields (small/large), ringed planet right, 1 shooting star | stars twinkle/drift slowly; shooting star every ~7s (primary) | bubble helmet ring + highlight arc, 2 antennae with glowing tips, third eye on forehead |
 | 9 | **Royal Mess** (Wild) | Old-master portrait, tongue in cheek. | burgundy `#4A1420`, antique gold `#C9A227`, ivory `#F2E9D8`, forest `#1F2E22`, candle `#FFB45A` | Warm chiaroscuro (contrast 1.1, sat .95, sepia .1); warm bloom (r30, a.26); soft upper-left key light; vignette .42; grain .14. | candle bokeh (5 warm orbs right), slim antique-gold double-hairline frame with corner flourishes; **no plaque, no title** | bokeh flicker (5s), occasional glint along crown (6s) | stacked ivory curl rolls both sides, 5-arch gold crown with jewels, ermine collar + ruby brooch |
-| 10 | **Doodle Bug** (Cute) | Pasted into a real notebook page. | paper `#F3EEDF`, rule blue `#A9C3D9`, margin red `#D96A5A`, ink `#23211E`, washi coral `#F08A6E`, mustard `#E8B84B` | Notebook page base: cream paper, 8mm ruled lines, red margin, 3 punched holes, printed header `MUG NOTEBOOK` + `NO. 06`; photo pasted as print (white border, soft shadow, −1.4° tilt) via `baseInRect`; washi tape strips at two corners; faint paper grain. | notebook page, taped print, 2 margin doodles (one star, one underline) | none — paper stays still (deliberate) | marker cat ears (pink inner), whiskers, round glasses, blush strokes, all mapped inside the print |
-| 11 | **Bear Hug** (Cute) | Picnic-blanket warmth. | honey `#E3A15B`, cream `#F7EDDC`, raspberry `#C4515A`, cocoa `#4A2E22` | Soft warm grade (bright 1.04, contrast .98, sat 1.06); warm bloom (r22, a.22); cream wash; vignette .18; grain .10. | gingham woven fabric border (~44px, raspberry/cream, piping + inner shadow); sewn `MUG` fabric tag bottom-right; no hearts/stars/bow | two fuzzy paws squeeze slowly ±6px (3.6s sine, primary) | fuzzy bear ears + soft muzzle/nose/pink cheeks |
-| 12 | **Neon Arcade** (Cool) | 1984 arcade cabinet CRT. | midnight `#0A0A2E`, cyan `#23E5F0`, magenta `#FF2E9A`, violet `#5B2BE0`, off-white `#F3F0FF` | Cool high-contrast grade + cyan bloom (r22, a.3); scanlines .14; slight chroma split; vignette .35; periodic `glitchScan` tears (180ms burst every 3.8s). | horizon glow line, perspective synthwave grid floor; **no HUD text/icons** | grid lines scroll toward camera (2.4s loop, primary); visor shimmer; glitch bursts | glass holographic visor (rounded bar, cyan/magenta rim, scan shimmer) |
-| 13 | **Static FM** (Cool) | VHS tape paused on a good frame. | tape magenta `#D977A8`, teal `#63B7B0`, black `#0C0C10`, white `#EDEAE2`, OSD `#9BD0FF` | Washed grade (contrast .92, sat 1.08, hue +4, lifted blacks); `glitchScan` strips 64; chroma split 4px; scanlines; grain; vignette .3. | camcorder OSD only: `PLAY ▶` top-left, real date + time bottom-left (DM Mono, `#9BD0FF` with shadow) | rolling tracking band bottom→top 4.2s + micro wobble (primary); tear sliver bursts every ~2.9s | — |
+| 10 | **Ripple Room** (Wild) | Sunlit pool water bends the whole frame. | pool aqua `#7FE0EA`, deep pool teal `#0E5E7A`, deep ink `#062634`, caustic white `#C4F6FF`, bubble cyan `#9FE6FF` | Cool pool grade (bright 1.04, contrast 1.09, sat 1.16); two-pass strip warp from `scene.base` (48 horizontal rows + 64 vertical columns drifting on crossing swells, with stretched edge slivers); cool pool soft-light wash + light glow; cyan bloom (r12, a.16); vignette .3; grain .06. | two crossing caustic line families drifting in opposite directions, 13 rising bubbles, 5 twinkling surface glints | water warp, caustics and bubbles loop seamlessly; non-reactive | — |
+| 11 | **Mind Blown** (Wild) | Jaw-drop reactive comic pop-art panel. | comic yellow `#FFD23F`, pop pink `#FF4F87`, ink `#1B1438`, cyan `#2FD6F0`, cream `#FFF9EA` | Bright punchy grade (bright 1.04, contrast 1.1, sat 1.18); warm yellow→pink comic wash, bloom (r12, a.16), Ben-Day halftone, ink panel frame + cream inner rule, vignette .24, grain .08. | idle: thought bubble with trailing dots above the crown; popped: layered yellow/pink comic starbursts, cyan galaxy atom core with three orbits + electrons, 18 ink action lines, 7 twinkles, 12 shed stars/planets, yellow `MIND BLOWN!` banner with ink shadow below the chin | ghost beat in demo / live `jaw-drop` (`jawOpen`, on .44 / off .24, dwell .06s, 4.0s / 1.35s demo beat); starbursts and orbits rotate while held | crown and chin anchor the burst and banner; works without a face (burst centred, banner clamped) |
+| 12 | **Doodle Bug** (Cute) | Pasted into a real notebook page. | paper `#F3EEDF`, rule blue `#A9C3D9`, margin red `#D96A5A`, ink `#23211E`, washi coral `#F08A6E`, mustard `#E8B84B` | Notebook page base: cream paper, 8mm ruled lines, red margin, 3 punched holes, printed header `MUG NOTEBOOK` + `NO. 06`; photo pasted as print (white border, soft shadow, −1.4° tilt) via `baseInRect`; washi tape strips at two corners; faint paper grain. | notebook page, taped print, 2 margin doodles (one star, one underline) | none — paper stays still (deliberate) | marker cat ears (pink inner), whiskers, round glasses, blush strokes, all mapped inside the print |
+| 13 | **Bear Hug** (Cute) | Picnic-blanket warmth. | honey `#E3A15B`, cream `#F7EDDC`, raspberry `#C4515A`, cocoa `#4A2E22` | Soft warm grade (bright 1.04, contrast .98, sat 1.06); warm bloom (r22, a.22); cream wash; vignette .18; grain .10. | gingham woven fabric border (~44px, raspberry/cream, piping + inner shadow); sewn `MUG` fabric tag bottom-right; no hearts/stars/bow | two fuzzy paws squeeze slowly ±6px (3.6s sine, primary) | fuzzy bear ears + soft muzzle/nose/pink cheeks |
+| 14 | **Say Cheese** (Cute) | Smile reactive photo-booth print. | booth yellow `#FFE27A`, blush pink `#FF6B8B`, peach `#FF9A6C`, cream `#FFF8EC`, plum ink `#3A1E28` | Warm booth grade (bright 1.05, contrast 1.02, sat 1.1, sepia .03); yellow/peach/pink soft-light wash + corner lights; bloom (r14, a.18); cream photo-print border with pink rule; vignette .2; grain .07. | idle: 9 drifting hearts, stars and sparkles; popped: revolving 18-ray sunburst behind the face, pulsing halo rings, 26 spiralling hearts/stars/sparkles, full-frame flash pop on the first 0.22s, cream-backed `CHEESE!` sticker above the forehead | ghost beat in demo / live `smile` (`smile`, on .42 / off .24, dwell .06s, 4.4s / 1.5s demo beat); sunburst and halo revolve/pulse while held | eyes, forehead and top anchor the burst and sticker; works without a face |
+| 15 | **Neon Arcade** (Cool) | 1984 arcade cabinet CRT. | midnight `#0A0A2E`, cyan `#23E5F0`, magenta `#FF2E9A`, violet `#5B2BE0`, off-white `#F3F0FF` | Cool high-contrast grade + cyan bloom (r22, a.3); scanlines .14; slight chroma split; vignette .35; periodic `glitchScan` tears (180ms burst every 3.8s). | horizon glow line, perspective synthwave grid floor; **no HUD text/icons** | grid lines scroll toward camera (2.4s loop, primary); visor shimmer; glitch bursts | glass holographic visor (rounded bar, cyan/magenta rim, scan shimmer) |
+| 16 | **Static FM** (Cool) | VHS tape paused on a good frame. | tape magenta `#D977A8`, teal `#63B7B0`, black `#0C0C10`, white `#EDEAE2`, OSD `#9BD0FF` | Washed grade (contrast .92, sat 1.08, hue +4, lifted blacks); `glitchScan` strips 64; chroma split 4px; scanlines; grain; vignette .3. | camcorder OSD only: `PLAY ▶` top-left, real date + time bottom-left (DM Mono, `#9BD0FF` with shadow) | rolling tracking band bottom→top 4.2s + micro wobble (primary); tear sliver bursts every ~2.9s | — |
+| 17 | **High Five** (Cool) | Palm reactive neon arcade palm scanner. | indigo `#1B1250`, neon cyan `#4FE8FF`, hot pink `#FF4FCB`, violet `#B48CFF`, ink `#120A36` | Indigo arcade grade (bright .99, contrast 1.12, sat 1.16, hue −8); multiply indigo/violet + screen cyan/pink washes, cyan bloom (r13, a.2), scanlines .12, rainbow neon frame, vignette .32, grain .07. | idle: corner scanner reticle (dashed scan square + palm glyph) waits until a hand is seen; popped: palm aura, 3 shockwave rings, 16 radial beams, 16 stars/sparks, dark-glass `HI-FIVE!` sticker, neon skeleton over the tracked 21 hand landmarks (illustrated hand on the demo ghost beat) | ghost beat in demo / live open palm (`openPalm`, on .5 / off .3, dwell .06s, 4.2s / 1.5s demo beat) with the hand tracker loaded on demand; skeleton shifts cyan → pink while triggered | no face props; uses the tracked hand (`needsHands`), with the illustrated hand only in demo/stills |
 
 ---
 
@@ -383,7 +451,7 @@ The demo portrait renders the stage in demo mode and every thumbnail, so it must
 - Keep `DEMO_W=1280`, `DEMO_H=720`, subject `cx≈780`, face geometry, and `buildDemoLandmarks()` unchanged (landmarks stay valid).
 - Replace the backdrop with a neutral warm-gray seamless studio paper: radial/linear gradient `#D8D0C2 → #AFA596`, soft ivory key glow behind the head, subtle floor shadow, gentle edge vignette. No sun disc, no pink arch, no checkerboard, no squiggle, no stars, no dotted orbit, no plus sign, no dashed line.
 - Recolor the sweater from saturated tomato to oatmeal knit (`#E7DCC8` with cool-warm shading) so looks own the color story; keep skin, hair silhouette, freckles, gold hoops. Add a warm rim light on the hair/shoulder and a soft shadow side for editorial depth.
-- The portrait should read as a quiet studio photograph so Off Duty is genuinely clean and the other 12 looks can push it anywhere.
+- The portrait should read as a quiet studio photograph so Off Duty is genuinely clean and the other 16 looks can push it anywhere.
 
 ---
 
@@ -402,12 +470,15 @@ File ownership to keep parallel work conflict-free:
 | Cool looks | `src/lib/filters/cool.ts` | filter agent E |
 | Shell markup + icons + copy | `src/components/*.tsx` (TopBar, Stage, FilterDeck, InfoModal, PhotoModal, icons) | lead / UI agent |
 | Visual system + all screen CSS | `src/styles.css` | CSS agent after markup |
+| Reactive looks (follow-up, `feat/reactive-looks`) | `src/lib/reactive.ts`, `src/lib/handTracker.ts`, `src/lib/filters/rippleRoom.ts`, `sayCheese.ts`, `mindBlown.ts`, `highFive.ts`, `popText.ts`, `public/mediapipe/hand_landmarker.task`, `src/types.ts`, `src/lib/tracker.ts`, `src/lib/renderer.ts`, `src/hooks/useStudio.ts`, `src/components/Stage.tsx`, `InfoModal.tsx` | follow-up pass |
 
-Order: plan (done) → demo + 5 filter files + markup in parallel → CSS against the real markup → integrate motion hooks → verify → commit/push.
+Order: plan (done) → demo + 5 filter files + markup in parallel → CSS against the real markup → integrate motion hooks → verify → commit/push. The reactive-looks pass landed afterwards on `feat/reactive-looks` (§4.11).
 
 ## 9. Verification plan
 
 - `npx tsc --noEmit`, `npm run build`.
-- Render contact sheets of all 13 looks at 1280×720 and 1080×1350 (thumbnails included), review every look visually; run robustness sweep (amount 0/0.5/1, no-face, mirror, save/restore balance, per-frame ms).
+- Render contact sheets of all 17 looks at 1280×720 and 1080×1350 (thumbnails included), review every look visually; run robustness sweep (amount 0/0.5/1, no-face, mirror, save/restore balance, per-frame ms).
 - Playwright on desktop 1440×900 and mobile 390×844: screenshots of demo, live, info modal, photo modal, roll, error state, category filtering; interaction checks (keyboard, shuffle, mirror, intensity, snap, download, delete, persistence, camera stop, focus trap); reduced-motion pass; no console/page errors.
-- Updated e2e selectors: desktop start camera now `.panel-actions .btn-primary`; remove `.demo-card`; strip text strings updated in scripts (`Starting face tracking…`).
+- Counts and guide: `17 looks · 6 moods` in About (derived from `FILTERS.length`), `LOOK nn/17` in the stage strip, plates `01`–`17` in the All deck, category counts Clean 1 / Dreamy 2 / Retro 3 / Wild 5 / Cute 3 / Cool 3; About lead mentions reactive looks generally.
+- Reactive looks: camera off plays the ghost beat in the demo reel and thumbnails show the popped pose; live smile (Say Cheese), jaw-drop (Mind Blown) and open palm (High Five) trigger with threshold/hysteresis/dwell; stage strip appends the look’s `gestureHint`; reduced motion freezes the popped pose and ambient motion. High Five loads `hand_landmarker.task` only when active on a live camera, tries GPU then CPU, and drops the hand after two missed detections; Ripple Room stays non-reactive. No new keyboard shortcuts or `localStorage` keys.
+- Updated e2e selectors: desktop start camera now `.panel-actions .btn-primary`; remove `.demo-card`; strip text strings updated in scripts (`Starting face tracking…`, plus the reactive hint suffixes from §4.2).
